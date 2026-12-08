@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' icone:; base-uri 'none'; form-action 'none'">
+<title>Chacal Wiki</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tema.css">
+<link rel="stylesheet" href="filtro.css">
+</head>
+<body>
+<!-- Icones do YouTube, da Twitch e da xicara: Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0) Copyright 2024 Fonticons, Inc. -->
+<main class="p"><div class="in">
+<header><h1 aria-label="Chacal Wiki"><img src="tema/raposa.png" alt=""><span class="marca"><b>CHACAL</b><small id="marcasub">GUIA &amp; FERRAMENTAS</small></span></h1><button class="on" data-tab="wiki" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 5.2C4.8 3.9 8.3 4 11.2 5.6V20c-2.9-1.5-6.4-1.6-9.2-.4zM12.8 5.6C15.7 4 19.2 3.9 22 5.2v14.4c-2.8-1.2-6.3-1.1-9.2.4z"/></svg><span>Wiki</span></button><button data-tab="mods" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20 15 9M14 4.5a4 4 0 0 0 5.5 5.5L17 7.5zM20 20 9 9M5.5 3.5 9 7l-2 2-3.5-3.5"/></svg><span>Mods</span></button><button data-tab="eco" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="13" width="3.4" height="8" rx=".6"/><rect x="8.2" y="9" width="3.4" height="12" rx=".6"/><rect x="13.4" y="5" width="3.4" height="16" rx=".6"/><rect x="18.6" y="2" width="3.4" height="19" rx=".6"/></svg><span>Economia</span></button><button data-tab="price" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17M7 21h10M4 6h16M12 3l-1 3h2z"/><path d="M4.5 6 2 13a2.8 2.8 0 0 0 5 0zM19.5 6 17 13a2.8 2.8 0 0 0 5 0z"/></svg><span>Price Check</span></button><button data-tab="market" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 3.5h3.2l2.6 11h11.6L22 6.5H6.6l-.7-3z"/><circle cx="9.5" cy="19" r="1.9"/><circle cx="17.5" cy="19" r="1.9"/></svg><span>Market</span></button><button data-tab="filtro" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 3.5h19l-7.3 8.6V19l-4.4 2.3v-9.2z"/></svg><span>Filtro</span></button><span class="sp"></span><button id="cfg" class="cfg" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.3 2h3.4l.5 2.7 1.9.8 2.3-1.6 2.4 2.4-1.6 2.3.8 1.9 2.7.5v3.4l-2.7.5-.8 1.9 1.6 2.3-2.4 2.4-2.3-1.6-1.9.8-.5 2.7h-3.4l-.5-2.7-1.9-.8-2.3 1.6-2.4-2.4 1.6-2.3-.8-1.9L2 13.7v-3.4l2.7-.5.8-1.9-1.6-2.3 2.4-2.4 2.3 1.6 1.9-.8zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg></button><button id="x" aria-label="Fechar" title="Fechar (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button><svg class="linha" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 C30 25 60 21 130 18 L560 15 C640 15 700 16 740 21 S800 32 830 40"/></svg></header>
+<div class="tab" id="tabwiki">
+<div class="busca"><button id="bk">← Voltar</button><input id="q" placeholder="Busque qualquer coisa: gema, único, moeda, monstro…" aria-label="Buscar na wiki" autocomplete="off" spellcheck="false"></div>
+<div class="fil" id="fil"></div>
+<div class="cols"><div class="box" id="res"></div><div class="box" id="pg" aria-live="polite"></div></div>
+</div>
+<div class="tab" id="tabmods" hidden>
+<div class="mtop"><div class="mname"><b id="mitem"></b><div class="tp" id="msub"></div></div><button id="mler" title="Lê o item que você copiou no jogo com Ctrl + Alt + C">Ler item copiado</button><label><span id="lbtipo">Tipo</span> <select id="mtipo"></select></label><label><span id="lbnivel">Nível do item</span> <input id="mnivel" type="number" min="1" max="100" value="82"></label></div>
+<div id="mnotes" aria-live="polite"></div>
+<div class="mbar"><div id="msecs"></div><input id="mq" placeholder="Buscar mod: fire, cast speed, mana…" aria-label="Buscar mod" autocomplete="off" spellcheck="false"></div>
+<div id="mcols" class="mcols"></div>
+<div id="mfoot" class="mfoot" hidden><span class="l1">Já está no item</span><span class="l2">Melhor tier para esse nível</span><span class="l3">Precisa de item com nível maior</span><em id="mpeso">O peso compara mods da mesma lista; não é a chance exata.</em><span class="sp"></span><small id="mdata"></small><button id="matt">Atualizar lista</button></div>
+</div>
+<div class="tab" id="tabeco" hidden>
+<div class="eco"><nav id="enav" aria-label="Categorias"></nav>
+<section class="emain"><div class="etop"><div class="pname"><b id="etit"></b><div class="tp" id="esub"></div></div><input id="eq" type="search" placeholder="Filtrar pelo nome (EN ou PT)" aria-label="Filtrar pelo nome"><label><span id="lbshow">Mostrar</span> <select id="eshow"><option value="auto">Automático</option><option value="divine">Divine</option><option value="exalted">Exalted</option><option value="chaos">Chaos</option></select></label><label><span id="lbeliga">Liga</span> <select id="eliga"></select></label><button id="eninja" class="eninja">poe.ninja ↗</button><button id="eatt" title="Atualizar preços" aria-label="Atualizar preços">↻</button></div>
+<div id="enotes" aria-live="polite"></div><div id="elist" class="elist"></div></section></div>
+</div>
+<div class="tab" id="tabmarket" hidden>
+<div class="mkbar"><button id="mkback" title="Voltar">←</button><button id="mkfwd" title="Avançar">→</button><button id="mkrel" title="Recarregar">↻</button><button id="mkhome">Busca nova</button><span class="sp"></span><span id="mkmsg" class="sub" aria-live="polite"></span><span id="lbmkzoom" class="sub">Tamanho</span><button id="mkzm" aria-label="Diminuir">−</button><span id="mkzoom">80%</span><button id="mkzp" aria-label="Aumentar">+</button><button id="mkext" class="eninja">Abrir no navegador ↗</button></div>
+<div id="mkview"><p class="sub" id="mkload">Carregando o site do trade…</p></div>
+</div>
+<div class="tab" id="tabfiltro" hidden>
+<div class="ftop"><label class="fbase"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 3.5h19l-7.3 8.6V19l-4.4 2.3v-9.2z"/></svg><span id="lbfbase">Base</span><select id="fbase" aria-labelledby="lbfbase"></select></label><label class="fcopy" id="lbfcopy"><input type="checkbox" id="fcopy"><span id="fcopyt">Ctrl+C no jogo abre aqui</span></label><button id="ffolder">Abrir pasta</button><button id="fsave" class="fsave">Salvar no jogo</button></div>
+<p id="fmsg" class="sub" aria-live="polite"></p>
+<div id="faviso" class="faviso" role="alert" hidden></div>
+<div class="fil" id="ffil"></div>
+<div class="cols"><div class="box" id="flist"></div><div class="box" id="fed" aria-live="polite"></div></div>
+</div>
+<div class="tab" id="tabprice" hidden>
+<div class="ptop"><div class="pname"><b id="pitem"></b><div class="tp" id="psub"></div></div><button id="pler" title="Lê o item que você copiou no jogo com Ctrl + Alt + C">Ler item copiado</button><label><span id="lbpliga">Liga</span> <select id="pliga"></select></label></div>
+<div id="pnotes" aria-live="polite"></div>
+<div id="pbody" class="pbody"></div>
+</div>
+<footer><span id="fonte">Fonte: PoE2DB (poe2db.tw)</span>
+<button class="soc yt" data-link="https://www.youtube.com/@Chacal-OP" title="YouTube do Chacal" aria-label="YouTube do Chacal"><svg viewBox="0 0 576 512" aria-hidden="true"><path d="M549.655 124.083c-6.281-23.65-24.787-42.276-48.284-48.597C458.781 64 288 64 288 64S117.22 64 74.629 75.486c-23.497 6.322-42.003 24.947-48.284 48.597-11.412 42.867-11.412 132.305-11.412 132.305s0 89.438 11.412 132.305c6.281 23.65 24.787 41.5 48.284 47.821C117.22 448 288 448 288 448s170.78 0 213.371-11.486c23.497-6.321 42.003-24.171 48.284-47.821 11.412-42.867 11.412-132.305 11.412-132.305s0-89.438-11.412-132.305zm-317.51 213.508V175.185l142.739 81.205-142.739 81.201z"/></svg></button>
+<button class="soc tw" data-link="https://www.twitch.tv/chacalcoach" title="Twitch do Chacal" aria-label="Twitch do Chacal"><svg viewBox="0 0 512 512" aria-hidden="true"><path d="M391.17,103.47H352.54v109.7h38.63ZM285,103H246.37V212.75H285ZM120.83,0,24.31,91.42V420.58H140.14V512l96.53-91.42h77.25L487.69,256V0ZM449.07,237.75l-77.22,73.12H294.61l-67.6,64v-64H140.14V36.58H449.07Z"/></svg></button>
+<button id="cafe"><svg viewBox="0 0 512 512" aria-hidden="true"><path id="xicara" d="M88 0C74.7 0 64 10.7 64 24c0 38.9 23.4 59.4 39.1 73.1l1.1 1C120.5 112.3 128 119.9 128 136c0 13.3 10.7 24 24 24s24-10.7 24-24c0-38.9-23.4-59.4-39.1-73.1l-1.1-1C119.5 47.7 112 40.1 112 24c0-13.3-10.7-24-24-24zM32 192c-17.7 0-32 14.3-32 32L0 416c0 53 43 96 96 96l192 0c53 0 96-43 96-96l16 0c61.9 0 112-50.1 112-112s-50.1-112-112-112l-48 0L32 192zm352 64l16 0c26.5 0 48 21.5 48 48s-21.5 48-48 48l-16 0 0-96zM224 24c0-13.3-10.7-24-24-24s-24 10.7-24 24c0 38.9 23.4 59.4 39.1 73.1l1.1 1C232.5 112.3 240 119.9 240 136c0 13.3 10.7 24 24 24s24-10.7 24-24c0-38.9-23.4-59.4-39.1-73.1l-1.1-1C231.5 47.7 224 40.1 224 24z"/></svg><span id="cafetxt">Doar o Café</span></button>
+<div class="fim"><span id="lista"></span><button id="att" title="Baixa a lista nova e renova as páginas quando você abrir">Atualizar</button></div></footer>
+</div></main>
+<dialog id="pix" aria-labelledby="pixt"><div class="pix"><svg viewBox="0 0 512 512" aria-hidden="true"><use href="#xicara"/></svg><h2 id="pixt">Doar o Café</h2><p id="pixmsg">Curtiu o app? Pague um café para o Chacal!</p>
+<h3 class="dtit" id="pixlb">Pix</h3><output id="chave"></output><div><button id="copiar">Copiar chave Pix</button></div>
+<h3 class="dtit" id="pplb">PayPal</h3><output id="paypal"></output><div><button id="copiarpp">Copiar e-mail</button><button id="abrepp">Abrir o PayPal</button></div>
+<p id="ppdica" class="sub"></p>
+<div class="dfim"><button data-close>Fechar</button></div></div></dialog>
+<dialog id="config" aria-labelledby="cft"><div class="pix cfgbox"><h2 id="cft">Configurações</h2>
+<div class="cfgrow"><label for="idioma" id="lbidioma">Idioma do app</label><select id="idioma"><option value="pt">Português (Brasil)</option><option value="en">English (US)</option></select></div>
+<h3 id="lbatalhos">Atalhos</h3>
+<div class="cfgrow"><label for="atalho" id="lbatalho">Abrir e fechar o app (Wiki)</label><input id="atalho" data-which="shortcut" readonly aria-describedby="avatalho"></div>
+<div class="cfgrow"><label for="modstecla" id="lbmodstecla">Mods</label><input id="modstecla" data-which="modsShortcut" readonly aria-describedby="avatalho"></div>
+<div class="cfgrow"><label for="precotecla" id="lbprecotecla">Price Check</label><input id="precotecla" data-which="priceShortcut" readonly aria-describedby="avatalho"></div>
+<p id="avatalho" aria-live="polite"></p>
+<p id="ajuda" class="tp"></p>
+<div class="cfgrow"><label for="cliga" id="lbcliga">Liga dos preços</label><select id="cliga"></select></div>
+<h3 id="lbconta">Conta do Path of Exile</h3>
+<p id="contatxt" class="tp"></p>
+<div class="cfgrow"><span id="contaest" aria-live="polite"></span><button id="contabt"></button></div>
+<p class="cred"><span id="cred"></span> <span id="versao"></span></p>
+<div><button data-link="poe2db" id="abrepoe2db">Abrir o poe2db</button><button data-close>Fechar</button></div></div></dialog>
+<script src="i18n.js"></script>
+<script src="labels.js"></script>
+<script src="app.js"></script>
+<script src="mods.js"></script>
+<script src="price.js"></script>
+<script src="economy.js"></script>
+<script src="market.js"></script>
+<script src="filter.js"></script>
+</body>
+</html>

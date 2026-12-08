@@ -1,0 +1,523 @@
+"use strict";
+// Aba Preco: preco medio do poe.ninja. Usa $, esc, notice, lang, tab, setTab, RARITY e receiveItem.
+
+const P = { item: null, raw: null, data: null, error: "", loading: false, note: "", leagues: [], league: "", leagueError: "", ask: 0 };
+// Busca no trade oficial (raros, magicos, normais e unicos sem preco no poe.ninja)
+const T = { data: null, error: "", loading: false, ask: 0, choice: null };
+const COIN = { divine: "Divine", exalted: "Exalted", chaos: "Chaos" };
+
+// 1234.5 -> "1.235"; 12.34 -> "12,3"; 0.456 -> "0,46"
+function amount(n) {
+  if (n > 0 && n < 0.01) return n.toLocaleString(LOCALE(), { maximumSignificantDigits: 2 }); // 0,0046
+  const digits = n >= 100 ? 0 : n >= 10 ? 1 : 2;
+  return n.toLocaleString(LOCALE(), { maximumFractionDigits: digits });
+}
+const coin = (n, c, big) => `<span class="${big ? "big" : "pc"}"><img src="moedas/${c}.webp" alt="">${amount(n)} ${COIN[c]}</span>`;
+
+// Valor em Divine -> Divine (1 ou mais) ou Exalted (menos de 1)
+function bestCoin(div, rates, big) {
+  if (div >= 1 || !rates || !rates.exalted) return coin(div, "divine", big);
+  return coin(div * rates.exalted, "exalted", big);
+}
+// As outras moedas, para comparar
+function otherCoins(div, rates) {
+  if (!rates || !rates.exalted) return "";
+  const out = [];
+  if (div >= 1) out.push(coin(div * rates.exalted, "exalted"));
+  else if (div * rates.exalted >= 1) out.push(coin(div, "divine"));
+  if (rates.chaos) out.push(coin(div * rates.chaos, "chaos"));
+  return out.join(" ");
+}
+
+function sparkSvg(s) {
+  if (!s || !s.data || s.data.filter((x) => x !== null).length < 2) return "";
+  const pts = s.data.map((v, i) => [i, v]).filter(([, v]) => v !== null);
+  const vals = pts.map(([, v]) => v);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const n = s.data.length - 1 || 1;
+  const xy = pts.map(([i, v]) => `${((i / n) * 200).toFixed(1)},${(50 - ((v - min) / (max - min || 1)) * 44).toFixed(1)}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 200 54" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#e9c46a" stroke-width="2" vector-effect="non-scaling-stroke" points="${xy}"/></svg>`;
+}
+const change = (s) => (s && Number.isFinite(s.change) ? `<span class="${s.change >= 0 ? "up" : "down"}">${s.change >= 0 ? "▲" : "▼"} ${amount(Math.abs(s.change))}%</span>` : "");
+const ago = (t) => {
+  const min = Math.round((Date.now() - t) / 60000);
+  return min < 1 ? L("agora", "just now") : min < 60 ? L(`há ${min} min`, `${min} min ago`) : new Date(t).toLocaleString(LOCALE(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+};
+
+function drawPriceHead() {
+  const it = P.item;
+  $("#pitem").className = it ? it.rarity : "";
+  $("#pitem").textContent = it ? it.name : L("Preço dos itens", "Item prices");
+  const key = $("#precotecla").dataset.key || L("atalho do Price Check", "the Price Check shortcut");
+  $("#psub").textContent = it
+    ? [it.base !== it.name ? it.base : "", rarityName(it.rarity), it.stack > 1 ? L(`pilha de ${it.stack}`, `stack of ${it.stack}`) : "", it.corrupted ? L("Corrompido", "Corrupted") : "", L("item lido no jogo", "item read in game")].filter(Boolean).join(" · ")
+    : L(`No jogo: mouse no item e ${key}`, `In game: hover the item and press ${key}`);
+  $("#pliga").innerHTML = P.leagues.length
+    ? P.leagues.map((l) => `<option value="${esc(l.name)}"${l.name === P.league ? " selected" : ""}>${esc(l.name)}${l.hardcore ? "" : ""}</option>`).join("")
+    : `<option>${P.leagueError ? L("Sem lista de ligas", "No league list") : L("Carregando…", "Loading…")}</option>`;
+  $("#pliga").disabled = !P.leagues.length;
+}
+
+function ratesBox(rates) {
+  if (!rates || !rates.exalted) return "";
+  return `<div class="pbox"><h3>${L("Cotação da liga", "League rates")} <span>${esc(P.league)}</span></h3><table class="rates">
+<tr><td>${coin(1, "divine")}</td><td class="rt">${coin(rates.exalted, "exalted")}</td></tr>
+${rates.chaos ? `<tr><td>${coin(1, "divine")}</td><td class="rt">${coin(rates.chaos, "chaos")}</td></tr><tr><td>${coin(1, "chaos")}</td><td class="rt">${coin(rates.exalted / rates.chaos, "exalted")}</td></tr>` : ""}
+</table><div class="pin"><p class="sub">${L("Preço médio do poe.ninja para a liga escolhida. Todas as moedas e todos os únicos estão na aba Economia.", "Average poe.ninja price for the chosen league. All currency and uniques are in the Economy tab.")}</p></div></div>`;
+}
+
+function mainBox(d) {
+  const l = d.line;
+  const few = d.few ? notice(L(`Só ${l.listings} anúncios no poe.ninja: este preço pode estar errado ou manipulado. Confira no trade antes de vender ou comprar.`, `Only ${l.listings} listings on poe.ninja: this price may be wrong or manipulated. Check the trade site before selling or buying.`)) : "";
+  const amountLine = l.listings !== undefined ? `${l.listings.toLocaleString(LOCALE())} ${L("anúncios", "listings")}` : l.volume ? `${L("volume em 24 h", "24 h volume")}: ${amount(l.volume)} Divine` : "";
+  const stack = P.item && P.item.stack > 1 ? `<p>${L("Pilha de", "Stack of")} ${P.item.stack}: ${bestCoin(l.value * P.item.stack, d.rates)}</p>` : "";
+  const corrupt = l.corrupted ? " · " + L("corrompido", "corrupted") : "";
+  return `<div class="pbox"><h3>${L("Preço médio", "Average price")} <span>poe.ninja · ${esc(ago(d.savedAt))}</span></h3><div class="pin">
+${few}<div class="big">${bestCoin(l.value, d.rates, true)}</div>
+<p>${otherCoins(l.value, d.rates)}</p>${stack}
+${sparkSvg(l.spark)}
+<p class="sub">${L("7 dias", "7 days")}: ${change(l.spark) || L("sem dados", "no data")} · ${esc(amountLine)}${l.base ? ` · ${esc(l.base)}${corrupt}` : ""}</p>
+</div>${variantsHtml(d)}<div class="pact"><button data-pa="eco">${L("Ver na Economia", "See in Economy")}</button>${l.url ? `<button data-link="${esc(l.url)}">${L("Ver no poe.ninja", "See on poe.ninja")}</button>` : ""}<button data-pa="refresh">${L("Atualizar preço", "Refresh price")}</button></div></div>`;
+}
+
+function variantsHtml(d) {
+  if (!d.variants || !d.variants.length) return "";
+  return `<table class="vars"><tr><th>${d.line ? L("Outras versões", "Other versions") : L("Versões no poe.ninja", "Versions on poe.ninja")}</th><th class="rt">${L("Preço", "Price")}</th><th class="rt">${L("Anúncios", "Listings")}</th></tr>${d.variants
+    .map((v) => `<tr><td>${esc(v.base)}${v.corrupted ? " · " + L("corrompido", "corrupted") : ""}</td><td class="rt">${bestCoin(v.value, d.rates)}</td><td class="rt">${v.listings}</td></tr>`)
+    .join("")}</table>`;
+}
+
+function drawPrice() {
+  if (tab !== "price") return;
+  drawPriceHead();
+  const it = P.item;
+  const d = P.data;
+  let notes = P.note ? notice(esc(P.note)) : "";
+  if (P.leagueError) notes += notice(esc(P.leagueError));
+  const wiki = it && it.wiki ? ` <button data-openwiki="${esc(it.wiki)}">${L("Abrir na Wiki", "Open in Wiki")}</button>` : "";
+  let body = "";
+  let one = true;
+  if (!it) {
+    const key = esc($("#precotecla").dataset.key || "");
+    body = L(
+      `<div class="vazio"><p><b>No jogo:</b> deixe o mouse em cima de um item e aperte <b>${key}</b>.</p><p>Moedas, fragmentos, runas, essências, presságios e gemas brutas: preço médio do poe.ninja.</p><p>Raros, mágicos, normais e únicos: busca no trade oficial com os mods do item. Você escolhe quais mods contam e o valor mínimo de cada um.</p><p>Para ver a lista inteira de preços, use a aba <b>Economia</b>.</p></div>`,
+      `<div class="vazio"><p><b>In game:</b> hover an item and press <b>${key}</b>.</p><p>Currency, fragments, runes, essences, omens and uncut gems: average price from poe.ninja.</p><p>Rare, magic, normal and unique items: search on the official trade site with the item's mods. You choose which mods count and the minimum value of each one.</p><p>To see the full price list, use the <b>Economy</b> tab.</p></div>`,
+    );
+  } else if (P.loading) body = `<p class="tp vazio">${L("Buscando o preço no poe.ninja…", "Loading the price from poe.ninja…")}</p>`;
+  else if (P.error) body = `<div class="vazio">${notice(esc(P.error))}<button data-pa="retry">${L("Tentar de novo", "Try again")}</button></div>`;
+  else if (d) {
+    if (d.old) notes += notice(L(`Não consegui atualizar agora. Mostrando os preços salvos ${Date.now() - d.savedAt < 60000 ? "há menos de 1 minuto" : esc(ago(d.savedAt))}.`, `Could not update now. Showing prices saved ${Date.now() - d.savedAt < 60000 ? "less than 1 minute ago" : esc(ago(d.savedAt))}.`));
+    if (it.rarity === "unique" && d.status !== "noname") {
+      body = tradeHtml();
+      one = false;
+    } else if (d.status === "ok" && d.line) {
+      body = mainBox(d) + ratesBox(d.rates);
+      one = false;
+    } else if (d.status === "ok") {
+      // Achou o unico, mas nao a mesma base
+      body = `<div class="pbox"><h3>${L("Preço médio", "Average price")} <span>poe.ninja</span></h3><div class="pin">${notice(L(`Não achei a versão “${esc(it.base)}” no poe.ninja. Estas são as versões que ele tem:`, `Could not find the “${esc(it.base)}” version on poe.ninja. These are the versions it has:`))}</div>${variantsHtml(d)}</div>` + ratesBox(d.rates);
+      one = false;
+    } else if (d.status === "trade") {
+      body = tradeHtml();
+      one = false;
+    } else if (d.status === "noname") body = notice(L("Não achei o nome em inglês deste item, e o poe.ninja só tem os nomes em inglês.", "Could not find this item's English name, and poe.ninja only has English names.") + wiki);
+    else if (it.rarity === "unique") {
+      notes += notice(noNinja(d, it) + " " + L("Buscando no trade oficial.", "Searching the official trade site.") + wiki);
+      body = tradeHtml();
+      one = false;
+    } else body = notice(noNinja(d, it) + (d.error ? " " + esc(d.error) : "") + wiki) + (d.rates ? ratesBox(d.rates) : "");
+  }
+  // Credito: poe.ninja quando a tela mostra o preco medio dele, senao o trade oficial
+  setSource(d && d.status === "ok" && !(it && it.rarity === "unique") ? "ninja" : "trade");
+  $("#pnotes").innerHTML = notes;
+  $("#pbody").className = "pbody" + (one ? " one" : "");
+  $("#pbody").innerHTML = body;
+}
+
+const noNinja = (d, it) => {
+  const n = esc((d.names && d.names.name) || it.name);
+  return L(`O poe.ninja não tem preço para “${n}” na liga ${esc(P.league)}.`, `poe.ninja has no price for “${n}” in the ${esc(P.league)} league.`);
+};
+
+async function loadPrice(force) {
+  if (!P.item) return drawPrice();
+  const ask = ++P.ask;
+  P.loading = true;
+  P.error = "";
+  P.data = null;
+  drawPrice();
+  let data = null, error = "";
+  try {
+    data = await window.wiki.price(!!force);
+  } catch (e) {
+    error = e.message;
+  }
+  if (ask !== P.ask) return;
+  P.loading = false;
+  P.data = data;
+  P.error = error;
+  drawPrice();
+  if (data && (data.status === "trade" || (P.item.rarity === "unique" && data.status !== "noname")) && !T.data && !T.loading) loadTrade(null);
+}
+
+// ---------- Trade oficial ----------
+
+const KIND = { implicit: ["implícito", "implicit"], prefix: ["prefixo", "prefix"], suffix: ["sufixo", "suffix"], unique: ["único", "unique"] };
+const median = (a) => {
+  const s = [...a].sort((x, y) => x - y);
+  return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null;
+};
+// Preco de um anuncio: convertido pela cotacao, ou na moeda do anuncio
+function listingPrice(l, rates) {
+  if (Number.isFinite(l.divine)) return bestCoin(l.divine, rates);
+  if (!l.price) return `<span class="sub">${L("sem preço", "no price")}</span>`;
+  return `<span class="pc">${amount(l.price.amount)} ${esc(l.price.currency)}</span>`;
+}
+
+const DEF_NAME = { es: ["Escudo de Energia", "Energy Shield"], ar: ["Armadura", "Armour"], ev: ["Evasão", "Evasion"] };
+const RAR = { any: ["Qualquer", "Any"], normal: ["Só normais", "Normal only"], magic: ["Só mágicos", "Magic only"], rare: ["Só raros", "Rare only"] };
+const CHEAPEST = { any: ["Anúncios mais baratos", "Cheapest listings"], normal: ["Normais mais baratos", "Cheapest normal items"], magic: ["Mágicos mais baratos", "Cheapest magic items"], rare: ["Raros mais baratos", "Cheapest rare items"] };
+// Barra de arrastar ao lado da caixa: vai de metade do valor do item ate ele (no "máx." vai do valor ate 1,5x)
+function slideRange(ref, isMax, kind) {
+  if (!Number.isFinite(ref) || ref === 0) return null;
+  const a = Math.abs(ref);
+  const dec = a < 10 && !Number.isInteger(a);
+  const step = dec ? 0.1 : 1;
+  const r = (v) => (dec ? Math.round(v * 10) / 10 : Math.round(v));
+  let lo, hi;
+  if (kind === "ilvl") [lo, hi] = [Math.max(1, a - 30), Math.min(100, a)];
+  else if (kind === "quality") [lo, hi] = [0, a];
+  else if (isMax) [lo, hi] = [r(a), r(a * 1.5)];
+  else [lo, hi] = [r(a * 0.5), r(a)];
+  if (hi <= lo) hi = lo + step;
+  const s = Math.sign(ref);
+  return s < 0 ? { lo: -hi, hi: -lo, step } : { lo, hi, step };
+}
+const minBox = (attr, val, label, ref, kind) => {
+  const rg = slideRange(ref, kind === "max", kind);
+  const v = Number.isFinite(val) ? val : "";
+  const bar = rg ? `<input type="range" class="tslide" min="${rg.lo}" max="${rg.hi}" step="${rg.step}" value="${v === "" ? rg.hi : Math.min(rg.hi, Math.max(rg.lo, v))}" tabindex="-1" aria-label="${esc(L("Arraste para mudar o valor", "Drag to change the value"))}">` : "";
+  return `${bar}<label class="sub">${label || L("mín.", "min")} <input type="number" step="any" ${attr} value="${v}"></label>`;
+};
+
+// Quao boa e a rolagem: "100–110 · máx." (verde quando esta no topo do tier)
+function rollHtml(r) {
+  if (!r) return "";
+  const tag = r.frac >= 1 ? L("máx.", "max") : r.frac >= 0.8 ? L("quase máx.", "near max") : "";
+  return `<span class="troll${tag ? " tmax" : ""}" title="${esc(L("Faixa do tier", "Tier range"))}">${esc(r.range)}${tag ? " · " + tag : ""}</span>`;
+}
+const tierTag = (t) => (t ? `<span class="ttier" title="${esc(L("Tier do mod (T1 é o melhor)", "Mod tier (T1 is the best)"))}">T${esc(t)}</span>` : "");
+
+function tradeFilters(d) {
+  const p = d.plan;
+  const ch = d.choice || {};
+  if (p.unique) {
+    const top = `<div class="tsec"><p>${L("Busca pelo nome", "Search by name")}: <b>${esc(p.unique.name)}</b>${p.unique.base ? " · " + esc(p.unique.base) : ""}</p>${p.mods.length ? `<p class="sub">${L("Marque os mods que importam para comparar as rolagens.", "Tick the mods that matter to compare the rolls.")}</p>` : ""}</div>`;
+    return top + modsHtml(d, "");
+  }
+  // Raridade
+  const keys = p.rarity === "normal" ? ["any", "normal", "magic", "rare"] : ["any", "magic", "rare"];
+  const rar = `<div class="tsec"><div class="tlb">${L("Raridade", "Rarity")}</div><div class="tseg" role="group" aria-label="${esc(L("Raridade", "Rarity"))}">${keys
+    .map((k) => `<button data-tr="${k}"${ch.rarity === k ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${L(...RAR[k])}</button>`)
+    .join("")}</div></div>`;
+  // Base do item
+  const rows = [];
+  for (const x of p.defs || []) {
+    const c = (ch.defs && ch.defs[x.key]) || {};
+    const q20 = x.at20 !== x.now ? ` <span class="sub" title="${esc(L("O trade compara todos os itens como se tivessem 20% de qualidade", "The trade site compares every item as if it had 20% quality"))}">→ ${x.at20} ${L("com 20% de qualidade", "at 20% quality")}</span>` : "";
+    rows.push(`<tr><td><input type="checkbox" data-td="${x.key}"${c.on ? " checked" : ""} aria-label="${esc(L("Usar na busca", "Use in the search"))}"></td><td>${L(...DEF_NAME[x.key])}: <b>${x.now}</b>${q20}</td><td class="rt">${minBox(`data-tdv="${x.key}"`, c.min, "", x.at20)}</td></tr>`);
+  }
+  if (p.ilvl) rows.push(`<tr><td><input type="checkbox" id="tilvl"${ch.ilvl && ch.ilvl.on ? " checked" : ""} aria-label="${esc(L("Usar na busca", "Use in the search"))}"></td><td>${L("Nível do item", "Item level")}: <b>${p.ilvl}</b></td><td class="rt">${minBox('id="tilvlv"', ch.ilvl && ch.ilvl.min, "", p.ilvl, "ilvl")}</td></tr>`);
+  if (p.quality) rows.push(`<tr><td><input type="checkbox" id="tqual"${ch.quality && ch.quality.on ? " checked" : ""} aria-label="${esc(L("Usar na busca", "Use in the search"))}"></td><td>${L("Qualidade", "Quality")}: <b>${p.quality}%</b></td><td class="rt">${minBox('id="tqualv"', ch.quality && ch.quality.min, "", p.quality, "quality")}</td></tr>`);
+  const base = `<label class="tck"><input type="checkbox" id="tbase"${ch.sameBase ? " checked" : ""}${p.base ? "" : " disabled"}> ${L("Mesma base", "Same base")}${p.base ? ": " + esc(p.base) : ""}</label>`;
+  const baseSec = `<div class="tsec"><div class="tlb">${L("Base do item", "Item base")}</div>${rows.length ? `<table class="tmods">${rows.join("")}</table>` : ""}${base}</div>`;
+  // Mods e espacos livres
+  const o = p.open;
+  let head = "Mods";
+  if (o) {
+    const np = o.max - o.prefix, ns = o.max - o.suffix;
+    head += ` <span>(${np} ${np === 1 ? L("prefixo", "prefix") : L("prefixos", "prefixes")}, ${ns} ${ns === 1 ? L("sufixo", "suffix") : L("sufixos", "suffixes")})</span>`;
+  }
+  let open = "";
+  if (o && o.prefix) open += `<label class="tck"><input type="checkbox" id="topenp"${ch.openPrefix ? " checked" : ""}> ${L("Prefixo livre", "Open prefix")} <span class="sub">(${o.prefix} ${L("de", "of")} ${o.max} ${L("livre", "open")}${o.prefix > 1 ? "s" : ""})</span></label>`;
+  if (o && o.suffix) open += `<label class="tck"><input type="checkbox" id="topens"${ch.openSuffix ? " checked" : ""}> ${L("Sufixo livre", "Open suffix")} <span class="sub">(${o.suffix} ${L("de", "of")} ${o.max} ${L("livre", "open")}${o.suffix > 1 ? "s" : ""})</span></label>`;
+  return rar + baseSec + modsHtml(d, head, open);
+}
+
+function modsHtml(d, head, open = "") {
+  const p = d.plan;
+  const ch = d.choice || {};
+  const rows = p.mods
+    .map((m, i) => {
+      const c = (ch.mods && ch.mods[i]) || m.def;
+      const key = Number.isFinite(m.def.max) ? "max" : "min";
+      const off = !m.id;
+      return `<tr class="${off ? "off" : ""}"><td><input type="checkbox" data-tm="${i}"${c.on && !off ? " checked" : ""}${off ? " disabled" : ""} aria-label="${esc(L("Usar este mod na busca", "Use this mod in the search"))}"></td>
+<td>${esc(m.text)}<span class="sub"> · ${KIND[m.kind] ? L(...KIND[m.kind]) : ""}${off ? " · " + L("o trade não tem este mod", "the trade site does not have this mod") : ""}</span> ${tierTag(m.tier)} ${rollHtml(m.roll)}</td>
+<td class="rt">${off || m.value === null ? "" : minBox(`data-tv="${i}" data-tk="${key}"`, c[key], key === "max" ? L("máx.", "max") : L("mín.", "min"), m.value, key)}</td></tr>`;
+    })
+    .join("");
+  const none = p.mods.length || p.unique ? "" : `<p class="sub">${P.item && P.item.unidentified ? L("Item não identificado: a busca usa só o tipo.", "Unidentified item: the search uses only the type.") : L("Este item não tem mods: a busca usa só o tipo.", "This item has no mods: the search uses only the type.")}</p>`;
+  return `<div class="tsec">${head ? `<div class="tlb">${head}</div>` : ""}${rows ? `<table class="tmods">${rows}</table>` : ""}${none}${open}</div>`;
+}
+
+function tradeHtml() {
+  const d = T.data;
+  const head = `<h3>${L("Trade oficial", "Official trade")} <span>${d ? esc(d.league) : ""}</span></h3>`;
+  if (T.loading && !d) return `<div class="pbox">${head}<div class="pin"><p class="tp">${L("Buscando no trade oficial…", "Searching the official trade site…")}</p></div></div><div class="pbox"></div>`;
+  if (!d) {
+    return `<div class="pbox">${head}<div class="pin">${ninjaRef()}${T.error ? notice(esc(T.error)) : ""}<div class="pact"><button data-ta="search">${T.error ? L("Tentar de novo", "Try again") : L("Buscar no trade", "Search trade")}</button>${P.item && P.item.rarity !== "unique" ? `<button data-pa="mods">${L("Ver os mods deste item", "See this item's mods")}</button>` : ""}</div></div></div><div class="pbox"></div>`;
+  }
+  const ch = d.choice || {};
+  const left = `<div class="pbox">${head}<div class="pin tpin">${tradeFilters(d)}
+${T.error ? notice(esc(T.error)) : ""}</div>
+<div class="pact"><button data-ta="search"${T.loading ? " disabled" : ""}>${T.loading ? L("Buscando…", "Searching…") : L("Buscar de novo", "Search again")}</button>${d.plan.unique ? "" : `<button data-pa="mods">${L("Ver os mods deste item", "See this item's mods")}</button>`}</div></div>`;
+  return left + resultsHtml(d);
+}
+
+// Espacos livres de um anuncio, pelos tiers que o trade manda (P = prefixo, S = sufixo)
+function listingOpen(l) {
+  const t = l.tiers || [];
+  if (!["magic", "rare"].includes(l.rarity) || !t.some(Boolean)) return "";
+  const max = l.rarity === "magic" ? 1 : 3;
+  const np = max - t.filter((x) => x[0] === "P").length;
+  const ns = max - t.filter((x) => x[0] === "S").length;
+  const out = [];
+  if (np > 0) out.push(np === 1 ? L("1 prefixo livre", "1 open prefix") : L(`${np} prefixos livres`, `${np} open prefixes`));
+  if (ns > 0) out.push(ns === 1 ? L("1 sufixo livre", "1 open suffix") : L(`${ns} sufixos livres`, `${ns} open suffixes`));
+  return out.join(" · ");
+}
+
+function resultsHtml(d) {
+  // O trade ordena pela moeda do anuncio; aqui vale o valor convertido (sem cotacao vai para o fim)
+  const ls = [...d.listings].sort((a, b) => (Number.isFinite(a.divine) ? a.divine : Infinity) - (Number.isFinite(b.divine) ? b.divine : Infinity));
+  const rar = (d.choice && d.choice.rarity) || "any";
+  const title = d.plan.unique ? L("Anúncios mais baratos", "Cheapest listings") : L(...(CHEAPEST[rar] || CHEAPEST.any));
+  const head = `<h3>${title} <span>${d.total.toLocaleString(LOCALE())} ${L("no total", "in total")} · ${esc(ago(d.at))}</span></h3>`;
+  if (!ls.length) {
+    return `<div class="pbox">${head}<div class="pin">${buy(d)}${ninjaRef()}${notice(d.plan.unique ? L("Ninguém está vendendo este item agora.", "Nobody is selling this item right now.") : L("Nenhum anúncio com esses filtros. Desmarque o que for menos importante ou baixe os mínimos e clique em Buscar de novo.", "No listings with these filters. Untick the less important ones or lower the minimums and click Search again."))}</div></div>`;
+  }
+  const vals = ls.map((l) => l.divine).filter(Number.isFinite);
+  const low = vals.length ? Math.min(...vals) : null;
+  const mid = vals.length >= 3 ? median(vals) : null;
+  const sum = low !== null ? `<div class="big">${bestCoin(low, d.rates, true)}</div><p class="sub">${L("menor preço", "lowest price")}${mid !== null ? ` · ${L(`mediana dos ${vals.length} mais baratos`, `median of the ${vals.length} cheapest`)}: ${bestCoin(mid, d.rates)}` : ""}</p>` : "";
+  const few = d.total < 5 ? notice(L(`Só ${d.total} anúncio${d.total === 1 ? "" : "s"}: o preço pode não representar o mercado.`, `Only ${d.total} listing${d.total === 1 ? "" : "s"}: the price may not reflect the market.`)) : "";
+  const rows = ls
+    .map((l) => {
+      const info = [
+        l.ilvl ? L("nível ", "level ") + l.ilvl : "",
+        rar === "any" && l.rarity ? rarityName(l.rarity) : "",
+        ...Object.entries(l.def || {}).map(([k, v]) => `${L(...DEF_NAME[k])} ${v}`),
+        l.corrupted ? L("corrompido", "corrupted") : "",
+      ].filter(Boolean);
+      const open = listingOpen(l);
+      const mods = l.mods.map((m, i) => esc(m) + (l.tiers && l.tiers[i] ? ` <span class="ttier">${esc(l.tiers[i])}</span>` : "")).join("<br>");
+      return `<tr><td class="tpr">${listingPrice(l, d.rates)}</td><td>${esc(info.join(" · "))}<div class="tml">${mods}${open ? `<div class="topen">${esc(open)}</div>` : ""}</div>${travelHtml(l, d)}</td><td class="rt sub">${l.indexed ? esc(ago(l.indexed)) : ""}</td></tr>`;
+    })
+    .join("");
+  return `<div class="pbox">${head}<div class="pin">${buy(d)}${ninjaRef()}${few}${sum}</div><table class="vars tlist">${rows}</table></div>`;
+}
+
+
+// Botao "Ir ao hideout" (so com a conta conectada; o codigo vem do trade e vence em alguns minutos)
+const TRAVEL = new Map(); // id do anuncio -> {st: "ok" | "demand", cont, err}
+function travelHtml(l, d) {
+  if (!d.logged || !l.hideout) return "";
+  const s = TRAVEL.get(l.id) || {};
+  if (s.st === "ok") return `<span class="hok">✔ ${esc(L("Pronto, olhe o jogo", "Done, check the game"))}</span>`;
+  if (l.exp && l.exp * 1000 < Date.now()) return `<span class="herr">${esc(L("Código vencido: clique em Buscar de novo.", "Code expired: click Search again."))}</span>`;
+  const label = s.st === "demand" ? L("Muito procurado. Ir mesmo assim?", "In demand. Go anyway?") : L("Ir ao hideout", "Travel to hideout");
+  return `<button class="hbtn" data-hide="${esc(l.id)}">${esc(label)}</button>${s.err ? `<span class="herr">${esc(s.err)}</span>` : ""}`;
+}
+async function travel(btn) {
+  const l = T.data && T.data.listings.find((x) => x.id === btn.dataset.hide);
+  if (!l) return;
+  const s = TRAVEL.get(l.id) || {};
+  btn.disabled = true;
+  btn.textContent = L("Viajando…", "Traveling…");
+  try {
+    const r = await window.wiki.travel(l.hideout, s.st === "demand" ? s.cont : null);
+    TRAVEL.set(l.id, r.ok ? { st: "ok" } : { st: "demand", cont: r.demand });
+  } catch (e) {
+    TRAVEL.set(l.id, { ...s, err: e.message });
+  }
+  const cell = btn.closest("td");
+  if (cell) {
+    cell.querySelectorAll(".hbtn,.hok,.herr").forEach((x) => x.remove());
+    cell.insertAdjacentHTML("beforeend", travelHtml(l, T.data));
+  }
+}
+
+// Botao para abrir a mesma busca no site e comprar
+const buy = (d) => (d.url ? `<div class="buy"><button data-link="${esc(d.url)}">${L("Abrir esta busca no site do trade", "Open this search on the trade site")}</button><span class="sub">${L("para ver os vendedores e comprar", "to see the sellers and buy")}</span></div>` : "");
+// Unico: preco medio do poe.ninja como referencia
+function ninjaRef() {
+  const d = P.data;
+  if (!P.item || P.item.rarity !== "unique" || !d) return "";
+  if (d.status === "ok" && d.line) return `<p class="sub">${L("Referência do poe.ninja", "poe.ninja reference")}: ${bestCoin(d.line.value, d.rates)} · ${d.line.listings} ${L("anúncios", "listings")}${d.few ? L(" (poucos)", " (few)") : ""}</p>`;
+  return `<p class="sub">${L(`O poe.ninja não tem preço para este único na liga ${esc(P.league)}.`, `poe.ninja has no price for this unique in the ${esc(P.league)} league.`)}</p>`;
+}
+
+// Le as escolhas da tela
+function readChoice() {
+  const d = T.data;
+  if (!d) return null;
+  const num = (el) => {
+    if (!el || el.value.trim() === "") return undefined;
+    const v = parseFloat(el.value.replace(",", "."));
+    return Number.isFinite(v) ? v : undefined;
+  };
+  const mods = d.plan.mods.map((m, i) => {
+    const box = document.querySelector(`[data-tm="${i}"]`);
+    const input = document.querySelector(`[data-tv="${i}"]`);
+    const c = { on: !!(box && box.checked) };
+    const v = num(input);
+    if (v !== undefined) c[input.dataset.tk] = v;
+    return c;
+  });
+  const defs = {};
+  for (const x of d.plan.defs || []) {
+    const box = document.querySelector(`[data-td="${x.key}"]`);
+    defs[x.key] = { on: !!(box && box.checked), min: num(document.querySelector(`[data-tdv="${x.key}"]`)) };
+  }
+  const chk = (id) => !!($(id) && $(id).checked);
+  const rar = document.querySelector("[data-tr].on");
+  return {
+    mods,
+    defs,
+    rarity: rar ? rar.dataset.tr : (d.choice && d.choice.rarity) || "any",
+    ilvl: { on: chk("#tilvl"), min: num($("#tilvlv")) },
+    quality: { on: chk("#tqual"), min: num($("#tqualv")) },
+    openPrefix: chk("#topenp"),
+    openSuffix: chk("#topens"),
+    sameBase: chk("#tbase"),
+  };
+}
+
+async function loadTrade(choice) {
+  const ask = ++T.ask;
+  T.loading = true;
+  T.error = "";
+  drawPrice();
+  try {
+    const data = await window.wiki.trade(choice);
+    if (ask !== T.ask) return;
+    T.data = data;
+  } catch (e) {
+    if (ask !== T.ask) return;
+    T.error = e.message;
+  }
+  T.loading = false;
+  drawPrice();
+}
+
+async function loadLeagues() {
+  try {
+    const r = await window.wiki.leagues();
+    P.leagues = r.list;
+    P.league = r.current;
+    P.leagueError = r.old ? L("Não consegui atualizar a lista de ligas; usando a salva.", "Could not update the league list; using the saved one.") : "";
+  } catch (e) {
+    P.leagueError = L("Não consegui buscar a lista de ligas do poe.ninja. ", "Could not load the league list from poe.ninja. ") + e.message;
+  }
+  drawPrice();
+}
+
+// Chamado pelo receiveItem (mods.js) a cada item lido
+function priceItem(r) {
+  P.note = r.to === "price" ? r.note || "" : "";
+  if (!r.item) {
+    if (r.to === "price" && !P.leagues.length) loadLeagues();
+    return;
+  }
+  if (r.item === P.item && r.to !== "price") return; // o mesmo item, so trocou de aba
+  P.raw = r;
+  P.item = r.item;
+  P.data = null;
+  P.ask++;
+  P.loading = false;
+  T.data = null;
+  T.error = "";
+  T.choice = null;
+  T.loading = false;
+  T.ask++;
+  if (r.to === "price") {
+    if (!P.leagues.length) loadLeagues();
+    loadPrice(false);
+  }
+}
+
+async function pastePrice() {
+  try {
+    receiveItem(await window.wiki.pasteItem("price"));
+  } catch (e) {
+    P.note = e.message;
+    drawPrice();
+  }
+}
+
+$("#pler").addEventListener("click", pastePrice);
+$("#pliga").addEventListener("change", async (ev) => {
+  try {
+    leagueChanged(await window.wiki.setLeague(ev.target.value));
+  } catch (e) {
+    P.note = e.message;
+    drawPrice();
+  }
+});
+// Barra e caixa andam juntas: arrastar muda o numero; digitar move a barra
+$("#tabprice").addEventListener("input", (ev) => {
+  const el = ev.target;
+  if (el.classList.contains("tslide")) {
+    const box = el.parentElement.querySelector("input[type=number]");
+    if (box) box.value = el.value;
+  } else if (el.matches("input[type=number]")) {
+    const bar = el.closest("td") && el.closest("td").querySelector(".tslide");
+    const v = parseFloat(el.value.replace(",", "."));
+    if (bar && Number.isFinite(v)) bar.value = v;
+  }
+});
+// Enter num minimo = buscar de novo
+$("#tabprice").addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && ev.target.matches("#tabprice input[type=number]") && !T.loading) {
+    T.choice = readChoice();
+    loadTrade(T.choice);
+  }
+});
+document.addEventListener("click", (ev) => {
+  const hz = ev.target.closest("[data-hide]");
+  if (hz) {
+    if (!hz.disabled) travel(hz);
+    return;
+  }
+  const r = ev.target.closest("[data-tr]");
+  if (r && !T.loading) {
+    document.querySelectorAll("[data-tr]").forEach((b) => b.classList.toggle("on", b === r));
+    T.choice = readChoice();
+    loadTrade(T.choice);
+    return;
+  }
+  const t = ev.target.closest("[data-ta]");
+  if (t && !T.loading) {
+    T.choice = readChoice();
+    loadTrade(T.choice);
+    return;
+  }
+  const x = ev.target.closest("[data-pa]");
+  if (!x) return;
+  const a = x.dataset.pa;
+  if (a === "refresh" || a === "retry") {
+    T.data = null;
+    T.choice = null;
+    loadPrice(true);
+  }
+  else if (a === "mods" && P.raw) receiveItem({ ...P.raw, to: "mods", note: "" });
+  else if (a === "eco" && P.data && P.data.line) ecoOpen(P.data.type, P.data.line.name);
+});
+// Ao abrir a aba pela primeira vez, busca as ligas; com item lido e sem preco, busca o preco
+document.querySelectorAll("[data-tab=price]").forEach((b) =>
+  b.addEventListener("click", () => {
+    if (!P.leagues.length && !P.leagueError) loadLeagues();
+    if (P.item && !P.data && !P.loading && !P.error) loadPrice(false);
+  }),
+);

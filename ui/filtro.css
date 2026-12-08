@@ -1,0 +1,141 @@
+/* Aba Filtro (tema Chacal) */
+.ftop{display:flex;align-items:center;gap:10px;padding:14px 14px 4px}
+.fbase{flex:1;display:flex;align-items:center;gap:10px;min-width:0;height:44px;padding:0 12px;border-radius:10px;border:1.5px solid #e9761c;background:#0a0604;box-shadow:0 0 7px #ff6a1a80,inset 0 0 8px #ff6a1a26;font-size:16px}
+.fbase svg{width:20px;height:20px;flex:none;color:#ff9a34}
+.fbase select{flex:1;min-width:0;height:40px;border:0;background:transparent;color:#ffb05c;font:17px Fontin,serif;outline:none}
+.fbase select option{background:#0b0807;color:#ece4da}
+.ftop>button{height:42px;padding:0 16px;font-size:15.5px;white-space:nowrap}
+.fcopy{display:flex;align-items:center;gap:7px;flex:none;font-size:14.5px;color:#cfc4b9;cursor:pointer;white-space:nowrap}
+.fcopy input{width:17px;height:17px;accent-color:#ff7a1a;cursor:pointer}
+.fsave{border:1.5px solid #ff9a4a!important;background:linear-gradient(#ff8433,#f46b12 60%,#e85f08)!important;color:#2c0c00!important;font-weight:700;box-shadow:0 0 9px #ff6a1a80}
+.fsave:disabled{filter:grayscale(.6)}
+.fsave.pend{animation:fpulse 1.6s ease-in-out infinite}
+@keyframes fpulse{50%{box-shadow:0 0 16px #ff8a2a,0 0 4px #ffd08a}}
+#fmsg{margin:0;padding:2px 16px 8px;min-height:24px;color:#c9b8a8;font:14px Fontin}
+#ffil .sp{flex:1}
+#ffil .fmine{border-color:#a8541a;color:#ffc27a}
+#ffil .fmine svg{color:#ffb05c}
+#ffil .fmine i{font-style:normal;background:#ff7a1a;color:#2a0b00;border-radius:9px;padding:0 7px;font:700 12px "Segoe UI",sans-serif}
+#ffil .fmine.on i{background:#3c1000;color:#ffb05c}
+#tabfiltro .cols{grid-template-columns:minmax(300px,380px) 1fr}
+
+/* lista */
+.fbusca{position:sticky;top:0;z-index:1;padding:10px;background:#050302}
+#fq{width:100%;height:36px;padding:0 12px 0 38px;border:1px solid #3a2a1f;background:#0b0705 url(tema/lupa-or.svg) 11px center/17px no-repeat;color:#ece4da;font:15px Fontin}
+#fq:focus-visible{outline:none;border-color:#e9761c;box-shadow:0 0 6px #ff6a1a80}
+#flist .n:first-child::before,#flist .n::before{display:none}
+.fr{display:flex;align-items:center;width:100%;min-height:50px;padding:0 10px 0 0;border:0;border-bottom:1px solid #20140d;border-radius:0;background:none;text-align:left;color:#f2ebe2}
+.fr:hover{background:#1a0f09}
+.fr.sel{margin:3px 4px;width:calc(100% - 8px);border:1.5px solid #f2821e;border-radius:8px;background:linear-gradient(90deg,#5c2408,#3b1806 55%,#2a1105);box-shadow:0 0 10px #ff6a1a85,inset 0 0 10px #ff7a1a30}
+.fic{width:50px;align-self:stretch;display:grid;place-items:center;flex:none;border-right:1px solid #1d130d}
+.fic img{width:36px;height:36px;object-fit:contain}
+.noic{width:26px;height:26px;border-radius:6px;border:1px dashed #4a3424}
+.ft{flex:1;min-width:0;padding:5px 8px 5px 10px}
+.ft b{display:block;font-weight:400;font-size:16px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft small{display:block;font:11px Fontin;letter-spacing:.3px;text-transform:uppercase;color:#a2958a;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr.off b{color:#7a6e66;text-decoration:line-through}.fr.off img{opacity:.35;filter:grayscale(1)}
+.ftier{min-width:28px;height:22px;padding:0 5px;border-radius:5px;border:1.5px solid;display:grid;place-items:center;font:700 12px "Segoe UI",sans-serif;flex:none}
+.feye{width:19px;height:19px;color:#c9653a;flex:none;margin-right:4px}
+.fdot{width:7px;height:7px;border-radius:50%;background:#ff8a2a;box-shadow:0 0 6px #ff7a1a;margin-right:7px;flex:none}
+
+/* editor */
+#fed.arte{background:#040302 url(tema/painel.jpg) center 70%/cover no-repeat}
+#fed.arte article{padding:16px 20px}#fed.arte article p{display:flex;align-items:center;gap:12px;font-size:17px}
+#fed.arte article p::before{content:"i";display:grid;place-items:center;width:22px;height:22px;flex:none;border:2px solid #e67a22;border-radius:50%;color:#e67a22;font:700 13px/1 "Segoe UI",sans-serif}
+.fedin{padding:14px 16px}
+.ftit{display:flex;align-items:center;gap:12px}
+.ftit img{width:46px;height:46px;object-fit:contain}
+.ftit b{display:block;font-weight:400;font-size:22px;color:#f4ece2}
+.ftit small{font:12.5px Fontin;color:#a2958a;letter-spacing:.3px}
+.fbadge{margin-left:auto;flex:none;font:700 11.5px "Segoe UI",sans-serif;letter-spacing:.3px;color:#ffb05c;border:1px solid #e9761c;background:#2a1205;border-radius:6px;padding:5px 9px;box-shadow:0 0 6px #ff6a1a55}
+.fprev{position:relative;display:flex;height:150px;margin-top:12px;border-radius:10px;border:1px solid #3a2718;overflow:hidden;background:url(tema/painel.jpg) center 60%/150%}
+.fprev::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 90% at 50% 60%,#1a120ccc,#050302f2)}
+.flado{position:relative;flex:1;display:flex;align-items:center;justify-content:center;padding:0 10px}
+.flado+.flado{border-left:1px dashed #4a3424}
+.flado>span{position:absolute;top:9px;font:700 11px "Segoe UI",sans-serif;letter-spacing:.6px;color:#9a8d82}
+.flbl{position:relative;z-index:1;max-width:100%;padding:3px 10px 4px;border:1.6px solid;font-family:FontinSC,Fontin,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flbl.hid{border-color:#4a3424!important;background:none!important;color:#7a6e66!important;font-size:15px!important}
+.fbeam{position:absolute;bottom:50%;left:50%;width:7px;height:140px;margin-left:-3.5px;border-radius:4px;filter:blur(2.5px);opacity:.85}
+.fmini{position:absolute;right:12px;bottom:10px;display:flex;align-items:center;gap:6px;font:12px "Segoe UI",sans-serif;color:#b0a296}
+.fmini svg{width:15px;height:15px}
+.flin{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:11px;min-height:32px}
+.flin>label:first-child{width:150px;flex:none;font-size:15.5px;color:#d9cfc4}
+.flin em{font:13px Fontin;font-style:normal;color:#8e8278}
+.fseg{display:flex;border:1px solid #3a2a1f;border-radius:8px;overflow:hidden}
+.fseg button{border:0;border-left:1px solid #2a1d15;border-radius:0;padding:5px 15px;font-size:15px;background:#0d0907;color:#d6ccc2}
+.fseg button:first-child{border-left:0}
+.fseg button.on{background:linear-gradient(#ff8433,#ee6510);color:#2c0c00!important;font-weight:700}
+.ftiers{display:flex;flex-wrap:wrap;gap:7px;flex:1}
+.ftp{min-width:34px;height:30px;padding:0 8px;border:1.5px solid;border-radius:6px;font:700 13px "Segoe UI",sans-serif}
+.ftp.on{outline:2px solid #ffb05c;outline-offset:2px;box-shadow:0 0 10px #ff7a1a}
+.fcor{display:flex;align-items:center;gap:7px;margin-right:12px;font-size:15px;color:#cfc4b9;cursor:pointer}
+.fcor input{width:30px;height:28px;padding:0;border:1px solid #ffffff40;border-radius:6px;background:none;cursor:pointer}
+.fcor input::-webkit-color-swatch-wrapper{padding:2px}.fcor input::-webkit-color-swatch{border:0;border-radius:4px}
+#ffont{flex:0 1 260px;accent-color:#ff7a1a}
+#ffontv{font:700 14px "Segoe UI",sans-serif;color:#ffb05c;border:1px solid #3a2a1f;border-radius:6px;padding:3px 9px;background:#0d0907}
+.fbms,.fshs{display:flex;flex-wrap:wrap;align-items:center;gap:7px;flex:1}
+.fbm{width:24px;height:24px;padding:0;border-radius:50%;border:1px solid #00000090}
+.fbm.on{outline:2px solid #ffb05c;outline-offset:2px}
+.foff{height:28px;padding:0 10px;font-size:14px}
+.fsh{width:32px;height:30px;padding:0;display:grid;place-items:center;border:1px solid #3a2a1f;border-radius:6px;background:#0d0907}
+.fsh svg{width:17px;height:17px}
+.fsh.on{border-color:#ff9a4a;box-shadow:0 0 7px #ff6a1a90;background:#2a1205}
+#fed select{height:32px;border:1px solid #3a2a1f;background:#0d0907;color:#ddd3c8;font:15px Fontin;padding:0 8px}
+.fvol{display:flex;align-items:center;gap:8px;font-size:14.5px;color:#cfc4b9}
+#fvol{width:140px;accent-color:#ff7a1a}
+.facoes{display:flex;align-items:center;gap:10px;margin-top:16px}
+.facoes button{height:36px;padding:0 14px;font-size:15px}
+.facoes em{margin-left:auto;font:13px Fontin;font-style:normal;color:#9a8e84;text-align:right}
+#fed button:disabled,#fed input:disabled,#fed select:disabled{opacity:.4}
+/* 6 abas: a marca some mais cedo para caber */
+@media (max-width:1180px){.marca{display:none}h1{margin-right:6px}header{gap:7px}header button[data-tab]{padding:0 11px;gap:7px;font-size:15.5px}}
+@media (max-width:900px){header button[data-tab] svg{display:none}header button[data-tab]{padding:0 9px}}
+@media (max-width:980px){.flin>label:first-child{width:120px}#tabfiltro .cols{grid-template-columns:300px 1fr}}
+.fic svg.fgrp{width:26px;height:26px;opacity:.9}
+.ftit svg.fgrp{width:40px;height:40px}
+#fbelow{width:90px;height:32px;border:1px solid #3a2a1f;background:#0d0907;color:#ddd3c8;font:15px Fontin;padding:0 8px}
+/* 10 categorias + Meus ajustes numa linha so */
+#ffil{gap:6px}
+#ffil button{padding:0 10px}
+/* bases de um tipo de equipamento */
+.fup{margin-top:10px;height:30px;padding:0 12px;font-size:14.5px}
+.fbases{margin:14px 0 4px;border:1px solid #3a2718;border-radius:10px;padding:10px 12px;background:#0a0705}
+#fbl{max-height:420px;overflow-y:auto;padding-right:4px}
+.fbh{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.fbh b{font-weight:400;font-size:17px;color:#f4ece2}
+#fbq{flex:1 1 180px;min-width:150px;height:32px;padding:0 10px;border:1px solid #3a2a1f;background:#0b0705;color:#ece4da;font:14.5px Fontin}
+#fbq:focus-visible{outline:none;border-color:#e9761c}
+#fbl .n{margin:8px 0 4px}#fbl .n::before{display:none}
+.fbr{display:flex;align-items:center;gap:8px;min-height:40px;padding:3px 0 3px 10px;border-bottom:1px solid #20140d}
+.fbn{flex:1;min-width:0;display:flex;align-items:center;gap:9px;border:0;background:none;padding:2px 4px;text-align:left;cursor:pointer}
+.fbn:hover .fchip{outline:1px solid #ffb05c}
+.fbn small{font:11.5px Fontin;color:#8e8278;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fchip{flex:none;max-width:60%;padding:2px 8px 3px;border:1.5px solid #4a3424;font:14.5px FontinSC,Fontin,serif;color:#c8c8c8;background:rgba(0,0,0,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbr.off .fchip{color:#7a6e66;text-decoration:line-through;border-color:#3a2a1f;background:none}
+.fhl{color:#ffcf5a;font-size:15px;flex:none}
+.fbr .fseg button{padding:3px 10px;font-size:13.5px}
+/* copiar ajustes de outro filtro */
+.fcf{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 10px 6px;padding:8px 10px;border:1px solid #3a2a1f;border-radius:8px;background:#0d0907;font-size:14px;color:#cfc4b9}
+.fcf select{flex:1;min-width:120px;height:30px;border:1px solid #3a2a1f;background:#0b0705;color:#ece4da;font:14px Fontin}
+.fcf button{height:30px;padding:0 12px;font-size:14px}
+/* aviso: filtro novo que o jogo ainda nao enxerga */
+.faviso{display:flex;gap:12px;align-items:flex-start;margin:6px 14px 8px;padding:11px 14px;border:1.5px solid #e9761c;border-radius:10px;background:linear-gradient(90deg,#3a1a06,#1c0e05);box-shadow:0 0 9px #ff6a1a55;color:#eadfd3;font:14.5px/1.45 Fontin,serif}
+.faviso[hidden]{display:none}
+.faviso i{flex:none;display:grid;place-items:center;width:24px;height:24px;margin-top:1px;border-radius:50%;background:#ff8433;color:#2c0c00;font:800 15px/1 "Segoe UI",sans-serif;font-style:normal}
+.faviso b{display:block;color:#ffb05c;font-size:16px;font-weight:400;margin-bottom:2px}
+.faviso kbd{font:13px Fontin;color:#ffd9a8;border:1px solid #6a3a18;border-radius:4px;padding:0 5px;background:#120804}
+.faviso u{text-decoration:none;color:#ffb05c}
+.faviso button{flex:none;align-self:center;height:32px;padding:0 14px;font-size:14px}
+
+/* Bases por defesa e nivel */
+.fbg{border-bottom:1px solid #241813}
+.fbsec{display:flex;align-items:center;gap:8px;width:100%;border:0;border-radius:0;background:#140d0a;padding:7px 10px;text-align:left;color:var(--tx);font:15px Fontin,serif}
+.fbsec:hover{background:#1c120d}
+.fbsec i{font-style:normal;color:#e9761c;width:12px}
+.fbsec b{font-weight:400;color:#ffb05c}
+.fbsec small{color:var(--mut);font-size:13px}
+.fbtools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;background:#0f0907}
+.fbtools button{height:26px;padding:0 10px;font-size:13px}
+.fbtools span{color:var(--mut);font-size:13px;margin-left:6px}
+.fbtools input{width:78px;height:26px;padding:0 6px}
+.flv{flex:none;min-width:44px;font:12.5px FontinSC,serif;color:#c9a27a;font-variant-numeric:tabular-nums}

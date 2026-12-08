@@ -1,0 +1,72 @@
+# Chacal Wiki – overlay de Path of Exile 2
+
+Feito por Chacal ([youtube.com/@Chacal-OP](https://youtube.com/@Chacal-OP) · [twitch.tv/chacalcoach](https://twitch.tv/chacalcoach))
+
+**[⬇ Baixar a última versão](https://github.com/ChacalCoach/Chacal-Wiki/releases/latest)**: baixe o arquivo `Chacal-Wiki-<versão>.zip` em "Assets".
+
+## Português
+
+### Como usar
+1. Extraia o .zip inteiro numa pasta (não rode de dentro do .zip).
+2. Abra `Chacal Wiki.exe`.
+3. O Windows pode mostrar "O Windows protegeu o computador", porque o app não tem assinatura paga. Clique em "Mais informações" e depois em "Executar assim mesmo".
+4. O app fica perto do relógio (ícone da raposa). Atalhos padrão:
+   - **F7** = abrir e fechar o app (Wiki)
+   - **F6** = Mods do item embaixo do mouse
+   - **F4** = Price Check do item embaixo do mouse
+
+   Os atalhos, o idioma (Português / English) e a liga mudam na engrenagem ⚙. O app abre sempre no lugar onde você deixou ele na tela.
+
+### O que o app faz
+- **Wiki:** busca no PoE2DB (gemas, únicos, moedas, monstros, áreas...).
+- **Mods:** prefixos e sufixos do item, com tiers e o que já está no item.
+- **Economia:** tabelas de preço do poe.ninja.
+- **Price Check:**
+  - moedas: preço médio do poe.ninja;
+  - equipamentos: busca no site oficial de trade (Instant Buyout), com os mods do item;
+  - os mínimos têm uma barra de arrastar;
+  - para ver outro item, é só pôr o mouse nele no jogo e apertar o atalho de novo.
+- **Mercado:** o site oficial de trade dentro do app.
+- **Filtro:** escolha o seu filtro (o online do FilterBlade ou um .filter da pasta do jogo) e mude como cada item aparece no chão.
+  - O que dá para mudar: mostrar ou esconder, tier, cores, tamanho, feixe de luz, ícone no minimapa e som.
+  - Também ajusta:
+    - equipamentos normais, mágicos e raros, por tipo e base por base;
+    - waystones, por tier;
+    - bases de armadura separadas pela defesa (AR, EV, ES e as misturas), em ordem de nível.
+  - "Salvar no jogo" grava um filtro novo, `Chacal - <nome>.filter`. O filtro original não é alterado.
+
+O app não lê a memória do jogo. Ele só faz duas coisas no jogo:
+- copia o item embaixo do mouse (Ctrl + Alt + C) quando você aperta o atalho com o PoE2 na frente;
+- na aba Filtro, lê e grava filtros na pasta do jogo.
+
+Configurações ficam em `%APPDATA%\Chacal Wiki`.
+
+### Rodar pelo código
+Instale o Node.js e rode estes comandos nesta pasta:
+- `npm install`
+- `npm start`
+- `npm test` (testes)
+
+## English
+
+### How to use
+1. Download the `.zip` from [Releases](https://github.com/ChacalCoach/Chacal-Wiki/releases/latest) and extract the whole file into a folder.
+2. Open `Chacal Wiki.exe`. If Windows shows "Windows protected your PC", click "More info" and then "Run anyway". It shows this because the app has no paid signature.
+3. Default shortcuts:
+   - **F7** = Wiki
+   - **F6** = item mods
+   - **F4** = Price Check
+
+   Change shortcuts, language and league in the gear ⚙.
+
+The app does not read game memory. It does two things in the game:
+- it copies the item under the mouse (Ctrl + Alt + C) when you press a shortcut;
+- the Filter tab writes a new `Chacal - <name>.filter` in the game folder.
+
+To run from source: `npm install`, then `npm start`.
+
+---
+
+Este app não é oficial e não tem ligação com a Grinding Gear Games. / This app is not official and is not affiliated with Grinding Gear Games.
+
+Créditos completos em [CREDITOS.txt](CREDITOS.txt).
