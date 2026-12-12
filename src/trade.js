@@ -11,7 +11,9 @@ const STATS_MS = 24 * 60 * 60 * 1000; // lista de mods do trade: renova 1 vez po
 const SEARCH_MS = 90 * 1000; // mesma busca de novo em menos de 90 s usa a resposta guardada
 const MAX_WAIT_MS = 12000; // espera ate isso para respeitar o limite; mais que isso, avisa
 const SHOW = 10; // anuncios mostrados (o trade entrega 10 por pedido)
-const DEFAULT_RULES = { search: [[5, 10], [15, 60], [30, 300]], fetch: [[12, 4], [16, 12], [50, 300]] };
+const DEFAULT_RULES = { search: [[5, 10], [15, 60], [30, 300]], fetch: [[12, 4], [16, 12], [50, 300]], exchange: [[4, 15], [9, 90], [29, 300]] };
+const STATIC_MS = 24 * 60 * 60 * 1000; // lista de moedas do trade: renova 1 vez por dia
+const RATES_MS = 10 * 60 * 1000; // cotacao Divine/Exalted/Chaos: renova a cada 10 min
 
 // Tipo da aba Mods -> categoria do trade
 const TRADE_CAT = {
@@ -271,6 +273,55 @@ function tiers(list) {
     });
 }
 
+// Lista de moedas do trade -> [{id, text, image, group}] (sem separadores)
+function indexStatic(raw) {
+  if (!raw || !Array.isArray(raw.result)) throw new Error("O trade mudou o formato da lista de moedas.");
+  const out = [];
+  for (const g of raw.result) {
+    for (const e of g.entries || []) {
+      if (!e || typeof e.id !== "string" || e.id === "sep" || !/^[a-z0-9-]{1,80}$/.test(e.id) || !e.text) continue;
+      const image = typeof e.image === "string" && /^\/gen\/image\/[^?#\s]+\.png$/.test(e.image) ? "https://web.poecdn.com" + e.image : "";
+      out.push({ id: e.id, text: String(e.text), image, group: String(g.id || "") });
+    }
+  }
+  return out;
+}
+
+// Oferta da troca de moedas -> preco de 1 unidade na moeda paga
+function slimOffers(r) {
+  const l = (r && r.listing) || {};
+  const acc = l.account || {};
+  const online = acc.online || null;
+  return (Array.isArray(l.offers) ? l.offers : [])
+    .map((o) => {
+      const pay = +(o && o.exchange && o.exchange.amount);
+      const get = +(o && o.item && o.item.amount);
+      const stock = +(o && o.item && o.item.stock);
+      if (!(pay > 0) || !(get > 0)) return null;
+      return {
+        id: String((r && r.id) || ""),
+        pay, get, unit: pay / get,
+        payCur: String(o.exchange.currency || ""),
+        getCur: String(o.item.currency || ""),
+        stock: Number.isFinite(stock) ? stock : 0,
+        seller: String(acc.lastCharacterName || "").slice(0, 40),
+        online: !!online,
+        afk: !!(online && online.status === "afk"),
+        indexed: Date.parse(l.indexed) || 0,
+      };
+    })
+    .filter(Boolean);
+}
+
+// Preco tipico: ignora ofertas muito abaixo do resto (iscas) e tira a mediana das 5 mais baratas
+function typical(offers) {
+  const units = (offers || []).map((o) => o.unit).filter((u) => u > 0).sort((a, b) => a - b);
+  if (!units.length) return null;
+  const mid = units[Math.floor(units.length / 2)];
+  const ok = units.filter((u) => u >= mid * 0.5).slice(0, 5);
+  return ok[Math.floor((ok.length - 1) / 2)];
+}
+
 // "5:10:60,15:60:300" -> [[5,10],[15,60]]
 const parseRules = (h) =>
   String(h || "")
@@ -288,12 +339,14 @@ class Trade {
     this.sleep = sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
     // Login do site (cookie POESESSID da janela de login do app); "" sem login
     this.cookie = cookie || (async () => "");
-    this.rules = { search: DEFAULT_RULES.search, fetch: DEFAULT_RULES.fetch, data: [[10, 10]], whisper: [[3, 10]] };
-    this.history = { search: [], fetch: [], data: [], whisper: [] };
-    this.blockedUntil = { search: 0, fetch: 0, data: 0, whisper: 0 };
+    this.rules = { search: DEFAULT_RULES.search, fetch: DEFAULT_RULES.fetch, exchange: DEFAULT_RULES.exchange, data: [[10, 10]], whisper: [[3, 10]] };
+    this.history = { search: [], fetch: [], exchange: [], data: [], whisper: [] };
+    this.blockedUntil = { search: 0, fetch: 0, exchange: 0, data: 0, whisper: 0 };
     this.queue = Promise.resolve();
     this.stats = new Map();
     this.searches = new Map();
+    this.statics = null;
+    this.rateCache = new Map();
   }
 
   // Quanto falta para poder pedir de novo, sem passar dos limites do site
@@ -434,6 +487,59 @@ class Trade {
     return result;
   }
 
+  // Lista de moedas do trade (nome em ingles -> codigo da troca de moedas)
+  async staticIndex() {
+    if (this.statics && this.now() - this.statics.savedAt < STATIC_MS) return this.statics.map;
+    const file = path.join(this.dir, "moedas_trade.json");
+    const saved = this.statics || (await this.readJson(file));
+    const build = (s) => ({ savedAt: s.savedAt, list: s.list, map: new Map(s.list.map((e) => [e.text, e])) });
+    if (saved && Array.isArray(saved.list) && this.now() - saved.savedAt < STATIC_MS) return (this.statics = build(saved)).map;
+    try {
+      const raw = await this.request("data", `${API}/data/static`);
+      const list = indexStatic(raw);
+      await this.writeJson(file, { savedAt: this.now(), list });
+      return (this.statics = build({ savedAt: this.now(), list })).map;
+    } catch (e) {
+      if (saved && Array.isArray(saved.list)) return (this.statics = build(saved)).map;
+      throw e;
+    }
+  }
+
+  // Troca de moedas, so Instant Buyout: quem vende "want" e aceita "have". Mais baratos primeiro.
+  async exchange(league, want, have) {
+    const body = { query: { status: { option: "securable" }, have: [have], want: [want] }, sort: { have: "asc" }, engine: "new" };
+    const key = "X|" + league + "|" + JSON.stringify(body);
+    const old = this.searches.get(key);
+    if (old && this.now() - old.at < SEARCH_MS) return old.result;
+    const r = await this.request("exchange", `${API}/exchange/poe2/${encodeURIComponent(league)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!r || typeof r.id !== "string" || !r.result || typeof r.result !== "object") throw new Error("O trade mudou o formato da troca de moedas.");
+    const offers = Object.values(r.result).flatMap(slimOffers).filter((o) => o.payCur === have && o.getCur === want);
+    offers.sort((a, b) => a.unit - b.unit);
+    const result = { id: r.id, total: Number.isFinite(+r.total) ? +r.total : offers.length, offers, at: this.now() };
+    this.searches.set(key, { at: this.now(), result });
+    if (this.searches.size > 50) this.searches.delete(this.searches.keys().next().value);
+    return result;
+  }
+
+  // Cotacao da liga pelo proprio trade: quantas Exalted (ou Chaos) custa 1 Divine
+  async rate(league, coin) {
+    const key = league + "|" + coin;
+    const c = this.rateCache.get(key);
+    if (c && this.now() - c.at < RATES_MS) return c.value;
+    try {
+      const value = typical((await this.exchange(league, "divine", coin)).offers);
+      if (value) this.rateCache.set(key, { at: this.now(), value });
+      return value || (c ? c.value : null);
+    } catch (e) {
+      if (c) return c.value;
+      throw e;
+    }
+  }
+
   // Ir ao hideout do vendedor: o mesmo pedido do botao "Travel to Hideout" do site (um clique = uma viagem)
   // Resposta: {ok: true} ou {demand: codigo} quando o item esta muito procurado (o site pergunta se vai mesmo assim)
   async travel(token, cont) {
@@ -464,7 +570,13 @@ function tradeUrl(lang, league, id) {
   return `${SITE[lang === "pt" ? "pt" : "en"]}/trade2/search/poe2/${encodeURIComponent(league)}/${id}`;
 }
 
-// Preco de um anuncio em Divine, pelas cotacoes do poe.ninja (id da moeda -> valor em Divine)
+// Pagina da troca de moedas no site
+function exchangeUrl(lang, league, id) {
+  if (!/^[A-Za-z0-9_-]{1,4000}$/.test(String(id || "")) || !league) return null;
+  return `${SITE[lang === "pt" ? "pt" : "en"]}/trade2/exchange/poe2/${encodeURIComponent(league)}/${id}`;
+}
+
+// Preco de um anuncio em Divine, pela cotacao da liga (id da moeda -> valor em Divine)
 function toDivine(price, values) {
   if (!price || !values) return null;
   const v = price.currency === "divine" ? 1 : values.get(price.currency);
@@ -472,4 +584,4 @@ function toDivine(price, values) {
 }
 
 module.exports = {
-  itemDefences, openAffixes, planDefaults, fullChoice, rollInfo, Trade, TRADE_CAT, isLocal, shape, numbers, indexStats, findStat, matchStats, defaultFilter, defaultChoice, buildQuery, slimListing, tokenExp, parseRules, tradeUrl, toDivine, SITE, SHOW };
+  itemDefences, openAffixes, planDefaults, fullChoice, rollInfo, Trade, TRADE_CAT, isLocal, shape, numbers, indexStats, findStat, matchStats, defaultFilter, defaultChoice, buildQuery, slimListing, tokenExp, parseRules, tradeUrl, exchangeUrl, toDivine, indexStatic, slimOffers, typical, SITE, SHOW };

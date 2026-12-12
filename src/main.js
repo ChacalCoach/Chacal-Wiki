@@ -10,7 +10,7 @@ const { isItem, parseItem, findCategory, matchMods } = require("./item");
 const { Prices, pickLeague, ninjaUrl, ninjaPage, englishNames, ALL } = require("./price");
 const { say } = require("./i18n");
 const lootfilter = require("./lootfilter");
-const { Trade, TRADE_CAT, matchStats, defaultChoice, buildQuery, tradeUrl, toDivine, itemDefences, openAffixes, fullChoice } = require("./trade");
+const { Trade, TRADE_CAT, matchStats, defaultChoice, buildQuery, tradeUrl, exchangeUrl, typical, toDivine, itemDefences, openAffixes, fullChoice } = require("./trade");
 
 // Erro inesperado: grava em erros.log (pasta de dados do app) em vez de abrir caixa de erro na tela
 function logError(kind, err) {
@@ -36,7 +36,7 @@ const SPARE_KEYS = ["F3", "F10", "F11", "F12"];
 // Pagina "Enviar" do PayPal (o e-mail do Chacal vai copiado pelo app)
 const PAYPAL_PAGE = "https://www.paypal.com/myaccount/transfer/homepage/pay";
 const CHANNELS = ["https://www.youtube.com/@Chacal-OP", "https://www.twitch.tv/chacalcoach"];
-const TRADE_PAGE = /^https:\/\/(?:www|br)\.pathofexile\.com\/trade2\/search\/poe2\/[^/?#\s]{1,120}\/[A-Za-z0-9_-]{1,4000}$/;
+const TRADE_PAGE = /^https:\/\/(?:www|br)\.pathofexile\.com\/trade2\/(?:search|exchange)\/poe2\/[^/?#\s]{1,120}\/[A-Za-z0-9_-]{1,4000}$/;
 const NINJA_PAGE = /^https:\/\/poe\.ninja\/poe2\/economy\/[a-z0-9-]{1,120}\/[a-z0-9-]{1,120}(?:\/[a-z0-9-]{1,120})?$/;
 // F1 a F24 sozinha, ou Ctrl/Alt/Shift + tecla. Letra sozinha atrapalharia o jogo.
 const SHORTCUT = /^(?:(?:(?:Control|Alt|Shift)\+)*F(?:[1-9]|1\d|2[0-4])|(?:Shift\+)?(?:Control\+Alt|Control|Alt)\+(?:Shift\+)?(?:[A-Z0-9]|Space))$/;
@@ -327,16 +327,98 @@ async function leagueNow() {
   return { data, name, league: data.list.find((l) => l.name === name) || { name, url: "" } };
 }
 
+// Cotacao da liga pelo trade: valor em Divine de cada moeda usada nos precos
+async function tradeRates(league, withChaos) {
+  const rates = { exalted: await trade.rate(league, "exalted") };
+  if (withChaos) {
+    try {
+      rates.chaos = await trade.rate(league, "chaos");
+    } catch {}
+  }
+  const values = new Map([["divine", 1]]);
+  if (rates.exalted > 0) values.set("exalted", 1 / rates.exalted);
+  if (rates.chaos > 0) values.set("chaos", 1 / rates.chaos);
+  return { rates, values };
+}
+
+// Nome de cada moeda usada nos anuncios ("alch" -> "Orb of Alchemy")
+async function coinNames(listings) {
+  const out = {};
+  try {
+    await trade.staticIndex();
+    const byId = new Map(trade.statics.list.map((e) => [e.id, e.text]));
+    for (const l of listings) if (l.price && byId.has(l.price.currency)) out[l.price.currency] = byId.get(l.price.currency);
+  } catch {}
+  return out;
+}
+
+// Price Check: tudo no trade oficial (Instant Buyout). Equipamentos e unicos: busca com os mods;
+// moedas e itens de pilha: troca de moedas do trade.
 async function priceNow(force) {
   if (!lastItem) throw new Error("Nenhum item lido ainda.");
-  const { name, league } = await leagueNow();
-  const cat = findCategory(lastItem, wiki.index ? wiki.index.entries : [], bases);
-  const group = cat && CATEGORIES.has(cat) ? CATEGORIES.get(cat).group : "";
-  const r = await prices.priceOf(lastItem, { league: name, entries: wiki.index ? wiki.index.entries : [], group, force });
-  const url = (l) => (l ? ninjaUrl(league.url, r.page, l.details) : null);
-  if (r.line) r.line = { ...r.line, url: url(r.line) };
-  if (r.variants) r.variants = r.variants.map((v) => ({ ...v, url: url(v) }));
-  return { ...r, stack: lastItem.stack || 1 };
+  const it = lastItem;
+  const { name: league } = await leagueNow();
+  if (it.rarity === "unique" || (["magic", "rare", "normal"].includes(it.rarity) && !/gem|gema/i.test(it.cls))) return { status: "trade", league };
+  const names = englishNames(it, wiki.index ? wiki.index.entries : []);
+  if (!names.name) return { status: "noname", league, names };
+  const coins = await trade.staticIndex();
+  const entry = coins.get(names.name);
+  if (!entry) return { status: "missing", league, names };
+  if (force) {
+    trade.searches.clear();
+    trade.rateCache.clear();
+  }
+  // A Exalted e a moeda de conta: o preco dela vem do mercado de Divine (quantas Exalted valem 1 Divine),
+  // que tem muito mais ofertas que o de quem vende Exalted por Divine.
+  if (entry.id === "exalted") {
+    const r = await trade.exchange(league, "divine", "exalted");
+    const t = typical(r.offers);
+    let chaos = null;
+    try {
+      chaos = await trade.rate(league, "chaos");
+    } catch {}
+    return {
+      status: "exchange", inverse: true, league, names, id: entry.id, icon: entry.image, total: r.total,
+      rates: { exalted: t, chaos }, price: t ? 1 / t : null, offers: r.offers.filter((o) => !t || o.unit >= t * 0.5).slice(0, 12),
+      hidden: t ? r.offers.filter((o) => o.unit < t * 0.5).length : 0,
+      url: exchangeUrl(it.lang, league, r.id), savedAt: Date.now(), stack: it.stack || 1,
+    };
+  }
+  const pays = entry.id === "divine" ? ["exalted", "chaos"] : ["exalted", "divine"];
+  let rates = {}, values = new Map([["divine", 1]]);
+  try {
+    ({ rates, values } = await tradeRates(league, entry.id === "divine" || entry.id === "chaos"));
+  } catch {}
+  if (entry.id === "exalted" && rates.exalted > 0) values.set("exalted", 1 / rates.exalted);
+  let offers = [], id = "", total = 0, lastError = null;
+  for (const have of pays) {
+    if (have === entry.id) continue;
+    // Item barato (menos de meia Divine em Exalted): nao precisa ver quem vende por Divine
+    if (have === "divine" && entry.id !== "exalted" && offers.length) {
+      const t = typical(offers);
+      if (t !== null && t < 0.5) break;
+    }
+    try {
+      const r = await trade.exchange(league, entry.id, have);
+      const v = values.get(have);
+      if (!id) id = r.id;
+      total += r.total;
+      offers.push(...r.offers.map((o) => ({ ...o, unit: v > 0 ? o.unit * v : NaN })).filter((o) => Number.isFinite(o.unit)));
+    } catch (e) {
+      lastError = e;
+      if (/pausa|Muitas/.test(e.message)) break;
+    }
+  }
+  if (!offers.length && lastError) throw lastError;
+  offers.sort((a, b) => a.unit - b.unit);
+  const price = typical(offers);
+  // Ofertas muito abaixo do resto (iscas) nao entram na lista
+  const shown = price ? offers.filter((o) => o.unit >= price * 0.5) : offers;
+  return {
+    status: "exchange", league, names, id: entry.id, icon: entry.image, rates, total,
+    price, offers: shown.slice(0, 12), hidden: offers.length - shown.length,
+    url: exchangeUrl(it.lang, league, id), savedAt: Date.now(), stack: it.stack || 1,
+  };
 }
 
 // ---------- Trade oficial ----------
@@ -577,12 +659,7 @@ async function tradeNow(choice) {
   const r = await trade.search(league, buildQuery(plan, chosen));
   let values = null, rates = null;
   try {
-    const cur = await prices.category(league, "Currency");
-    values = new Map(cur.lines.filter((l) => l.id).map((l) => [l.id, l.value]));
-    rates = cur.rates;
-    // Reserva: Exalted e Chaos pela cotacao da liga, se a lista nao tiver
-    if (rates.exalted > 0 && !values.has("exalted")) values.set("exalted", 1 / rates.exalted);
-    if (rates.chaos > 0 && !values.has("chaos")) values.set("chaos", 1 / rates.chaos);
+    ({ rates, values } = await tradeRates(league, r.listings.some((l) => l.price && l.price.currency === "chaos")));
   } catch {} // sem a cotacao, mostra o preco na moeda do anuncio
   return {
     league,
@@ -594,6 +671,7 @@ async function tradeNow(choice) {
     choice: chosen,
     total: r.total,
     listings: r.listings.map((l) => ({ ...l, divine: toDivine(l.price, values) })),
+    coinNames: await coinNames(r.listings),
     logged: !!(await poeCookie()),
     rates,
     url: tradeUrl(lastItem.lang, league, r.id),

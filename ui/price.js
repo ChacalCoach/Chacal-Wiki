@@ -1,8 +1,8 @@
 "use strict";
-// Aba Preco: preco medio do poe.ninja. Usa $, esc, notice, lang, tab, setTab, RARITY e receiveItem.
+// Aba Preco: tudo no trade oficial (Instant Buyout). Usa $, esc, notice, lang, tab, setTab, RARITY e receiveItem.
 
 const P = { item: null, raw: null, data: null, error: "", loading: false, note: "", leagues: [], league: "", leagueError: "", ask: 0 };
-// Busca no trade oficial (raros, magicos, normais e unicos sem preco no poe.ninja)
+// Busca no trade oficial (unicos, raros, magicos e normais)
 const T = { data: null, error: "", loading: false, ask: 0, choice: null };
 const COIN = { divine: "Divine", exalted: "Exalted", chaos: "Chaos" };
 
@@ -63,29 +63,32 @@ function ratesBox(rates) {
   return `<div class="pbox"><h3>${L("Cotação da liga", "League rates")} <span>${esc(P.league)}</span></h3><table class="rates">
 <tr><td>${coin(1, "divine")}</td><td class="rt">${coin(rates.exalted, "exalted")}</td></tr>
 ${rates.chaos ? `<tr><td>${coin(1, "divine")}</td><td class="rt">${coin(rates.chaos, "chaos")}</td></tr><tr><td>${coin(1, "chaos")}</td><td class="rt">${coin(rates.exalted / rates.chaos, "exalted")}</td></tr>` : ""}
-</table><div class="pin"><p class="sub">${L("Preço médio do poe.ninja para a liga escolhida. Todas as moedas e todos os únicos estão na aba Economia.", "Average poe.ninja price for the chosen league. All currency and uniques are in the Economy tab.")}</p></div></div>`;
+</table><div class="pin"><p class="sub">${L("Cotação pelo trade oficial (Instant Buyout), atualizada a cada 10 min.", "Rates from the official trade site (Instant Buyout), refreshed every 10 min.")}</p></div></div>`;
 }
 
-function mainBox(d) {
-  const l = d.line;
-  const few = d.few ? notice(L(`Só ${l.listings} anúncios no poe.ninja: este preço pode estar errado ou manipulado. Confira no trade antes de vender ou comprar.`, `Only ${l.listings} listings on poe.ninja: this price may be wrong or manipulated. Check the trade site before selling or buying.`)) : "";
-  const amountLine = l.listings !== undefined ? `${l.listings.toLocaleString(LOCALE())} ${L("anúncios", "listings")}` : l.volume ? `${L("volume em 24 h", "24 h volume")}: ${amount(l.volume)} Divine` : "";
-  const stack = P.item && P.item.stack > 1 ? `<p>${L("Pilha de", "Stack of")} ${P.item.stack}: ${bestCoin(l.value * P.item.stack, d.rates)}</p>` : "";
-  const corrupt = l.corrupted ? " · " + L("corrompido", "corrupted") : "";
-  return `<div class="pbox"><h3>${L("Preço médio", "Average price")} <span>poe.ninja · ${esc(ago(d.savedAt))}</span></h3><div class="pin">
-${few}<div class="big">${bestCoin(l.value, d.rates, true)}</div>
-<p>${otherCoins(l.value, d.rates)}</p>${stack}
-${sparkSvg(l.spark)}
-<p class="sub">${L("7 dias", "7 days")}: ${change(l.spark) || L("sem dados", "no data")} · ${esc(amountLine)}${l.base ? ` · ${esc(l.base)}${corrupt}` : ""}</p>
-</div>${variantsHtml(d)}<div class="pact"><button data-pa="eco">${L("Ver na Economia", "See in Economy")}</button>${l.url ? `<button data-link="${esc(l.url)}">${L("Ver no poe.ninja", "See on poe.ninja")}</button>` : ""}<button data-pa="refresh">${L("Atualizar preço", "Refresh price")}</button></div></div>`;
+// Moedas e itens de pilha: troca de moedas do trade oficial, so Instant Buyout
+const COINNAME = { divine: "Divine", exalted: "Exalted", chaos: "Chaos" };
+function exchangeBox(d) {
+  const head = `<h3>${L("Troca de moedas", "Currency exchange")} <span>${L("trade oficial · Instant Buyout", "official trade · Instant Buyout")} · ${esc(ago(d.savedAt))}</span></h3>`;
+  const actions = `<div class="pact">${d.url ? `<button data-link="${esc(d.url)}">${L("Abrir no site do trade", "Open on the trade site")}</button>` : ""}<button data-pa="refresh">${L("Atualizar preço", "Refresh price")}</button></div>`;
+  if (!d.offers.length || d.price === null) {
+    return `<div class="pbox">${head}<div class="pin">${notice(L("Ninguém está vendendo este item com Instant Buyout agora.", "Nobody is selling this item with Instant Buyout right now."))}</div>${actions}</div>`;
+  }
+  // Divine e Exalted: mostra quantas Exalted valem 1 Divine
+  const pair = d.id === "divine" || d.inverse;
+  const big = pair && d.rates && d.rates.exalted ? `${coin(1, "divine", true)} = ${coin(d.rates.exalted, "exalted", true)}` : bestCoin(d.price, d.rates, true);
+  const others = pair ? (d.rates && d.rates.chaos ? `<p>1 Divine = ${coin(d.rates.chaos, "chaos")}</p>` : "") : `<p>${otherCoins(d.price, d.rates)}</p>`;
+  const stack = P.item && P.item.stack > 1 && d.id !== "divine" ? `<p>${L("Pilha de", "Stack of")} ${P.item.stack}: ${d.inverse ? coin(d.price * P.item.stack, "divine") : bestCoin(d.price * P.item.stack, d.rates)}</p>` : "";
+  const few = d.offers.length < 4 ? notice(L(`Só ${d.offers.length} vendedor(es) com Instant Buyout: o preço pode estar errado. Confira no site.`, `Only ${d.offers.length} seller(s) with Instant Buyout: the price may be off. Check the site.`)) : "";
+  const rows = d.offers
+    .map((o) => `<tr><td>${d.inverse ? coin(o.unit, "exalted") : bestCoin(o.unit, d.rates)}</td><td class="rt">${amount(o.pay)} ${esc(COINNAME[o.payCur] || o.payCur)} → ${amount(o.get)}</td><td class="rt">${o.stock.toLocaleString(LOCALE())}</td><td>${esc(o.seller)}${o.afk ? ` <span class="sub">AFK</span>` : ""}</td></tr>`)
+    .join("");
+  return `<div class="pbox">${head}<div class="pin">${few}<div class="big">${big}</div>${others}${stack}
+<p class="sub">${d.inverse ? L("Exalted pelo mercado de Divine: quanto pagam em Exalted por 1 Divine.", "Exalted from the Divine market: how many Exalted people pay for 1 Divine.") : L("Preço típico das ofertas mais baratas.", "Typical price of the cheapest offers.")}${d.hidden ? " " + L(`${d.hidden} oferta(s) muito abaixo do resto (isca) ficaram de fora.`, `${d.hidden} offer(s) far below the rest (bait) were left out.`) : ""}</p></div>
+<table class="vars"><tr><th>${d.inverse ? L("Exalted por 1 Divine", "Exalted per Divine") : L("Preço por unidade", "Price each")}</th><th class="rt">${L("Troca", "Trade")}</th><th class="rt">${L("Estoque", "Stock")}</th><th>${L("Vendedor", "Seller")}</th></tr>${rows}</table>${actions}</div>`;
 }
 
-function variantsHtml(d) {
-  if (!d.variants || !d.variants.length) return "";
-  return `<table class="vars"><tr><th>${d.line ? L("Outras versões", "Other versions") : L("Versões no poe.ninja", "Versions on poe.ninja")}</th><th class="rt">${L("Preço", "Price")}</th><th class="rt">${L("Anúncios", "Listings")}</th></tr>${d.variants
-    .map((v) => `<tr><td>${esc(v.base)}${v.corrupted ? " · " + L("corrompido", "corrupted") : ""}</td><td class="rt">${bestCoin(v.value, d.rates)}</td><td class="rt">${v.listings}</td></tr>`)
-    .join("")}</table>`;
-}
+
 
 function drawPrice() {
   if (tab !== "price") return;
@@ -100,44 +103,27 @@ function drawPrice() {
   if (!it) {
     const key = esc($("#precotecla").dataset.key || "");
     body = L(
-      `<div class="vazio"><p><b>No jogo:</b> deixe o mouse em cima de um item e aperte <b>${key}</b>.</p><p>Moedas, fragmentos, runas, essências, presságios e gemas brutas: preço médio do poe.ninja.</p><p>Raros, mágicos, normais e únicos: busca no trade oficial com os mods do item. Você escolhe quais mods contam e o valor mínimo de cada um.</p><p>Para ver a lista inteira de preços, use a aba <b>Economia</b>.</p></div>`,
-      `<div class="vazio"><p><b>In game:</b> hover an item and press <b>${key}</b>.</p><p>Currency, fragments, runes, essences, omens and uncut gems: average price from poe.ninja.</p><p>Rare, magic, normal and unique items: search on the official trade site with the item's mods. You choose which mods count and the minimum value of each one.</p><p>To see the full price list, use the <b>Economy</b> tab.</p></div>`,
+      `<div class="vazio"><p><b>No jogo:</b> deixe o mouse em cima de um item e aperte <b>${key}</b>.</p><p>Moedas, fragmentos, runas, essências, presságios e gemas brutas: troca de moedas do trade oficial, só Instant Buyout.</p><p>Raros, mágicos, normais e únicos: busca no trade oficial com os mods do item. Você escolhe quais mods contam e o valor mínimo de cada um.</p><p>Para ver a lista inteira de preços, use a aba <b>Economia</b>.</p></div>`,
+      `<div class="vazio"><p><b>In game:</b> hover an item and press <b>${key}</b>.</p><p>Currency, fragments, runes, essences, omens and uncut gems: currency exchange on the official trade site, Instant Buyout only.</p><p>Rare, magic, normal and unique items: search on the official trade site with the item's mods. You choose which mods count and the minimum value of each one.</p><p>To see the full price list, use the <b>Economy</b> tab.</p></div>`,
     );
-  } else if (P.loading) body = `<p class="tp vazio">${L("Buscando o preço no poe.ninja…", "Loading the price from poe.ninja…")}</p>`;
+  } else if (P.loading) body = `<p class="tp vazio">${L("Buscando o preço no trade oficial…", "Loading the price from the official trade site…")}</p>`;
   else if (P.error) body = `<div class="vazio">${notice(esc(P.error))}<button data-pa="retry">${L("Tentar de novo", "Try again")}</button></div>`;
   else if (d) {
-    if (d.old) notes += notice(L(`Não consegui atualizar agora. Mostrando os preços salvos ${Date.now() - d.savedAt < 60000 ? "há menos de 1 minuto" : esc(ago(d.savedAt))}.`, `Could not update now. Showing prices saved ${Date.now() - d.savedAt < 60000 ? "less than 1 minute ago" : esc(ago(d.savedAt))}.`));
-    if (it.rarity === "unique" && d.status !== "noname") {
+    if (d.status === "trade") {
       body = tradeHtml();
       one = false;
-    } else if (d.status === "ok" && d.line) {
-      body = mainBox(d) + ratesBox(d.rates);
+    } else if (d.status === "exchange") {
+      body = exchangeBox(d) + ratesBox(d.rates);
       one = false;
-    } else if (d.status === "ok") {
-      // Achou o unico, mas nao a mesma base
-      body = `<div class="pbox"><h3>${L("Preço médio", "Average price")} <span>poe.ninja</span></h3><div class="pin">${notice(L(`Não achei a versão “${esc(it.base)}” no poe.ninja. Estas são as versões que ele tem:`, `Could not find the “${esc(it.base)}” version on poe.ninja. These are the versions it has:`))}</div>${variantsHtml(d)}</div>` + ratesBox(d.rates);
-      one = false;
-    } else if (d.status === "trade") {
-      body = tradeHtml();
-      one = false;
-    } else if (d.status === "noname") body = notice(L("Não achei o nome em inglês deste item, e o poe.ninja só tem os nomes em inglês.", "Could not find this item's English name, and poe.ninja only has English names.") + wiki);
-    else if (it.rarity === "unique") {
-      notes += notice(noNinja(d, it) + " " + L("Buscando no trade oficial.", "Searching the official trade site.") + wiki);
-      body = tradeHtml();
-      one = false;
-    } else body = notice(noNinja(d, it) + (d.error ? " " + esc(d.error) : "") + wiki) + (d.rates ? ratesBox(d.rates) : "");
+    } else if (d.status === "noname") body = notice(L("Não achei o nome em inglês deste item, e o trade busca pelo nome em inglês.", "Could not find this item's English name, and the trade site searches by English name.") + wiki);
+    else body = notice(L(`“${esc((d.names && d.names.name) || it.name)}” não está na troca de moedas do trade oficial.`, `“${esc((d.names && d.names.name) || it.name)}” is not in the official currency exchange.`) + wiki);
   }
-  // Credito: poe.ninja quando a tela mostra o preco medio dele, senao o trade oficial
-  setSource(d && d.status === "ok" && !(it && it.rarity === "unique") ? "ninja" : "trade");
+  setSource("trade");
   $("#pnotes").innerHTML = notes;
   $("#pbody").className = "pbody" + (one ? " one" : "");
   $("#pbody").innerHTML = body;
 }
 
-const noNinja = (d, it) => {
-  const n = esc((d.names && d.names.name) || it.name);
-  return L(`O poe.ninja não tem preço para “${n}” na liga ${esc(P.league)}.`, `poe.ninja has no price for “${n}” in the ${esc(P.league)} league.`);
-};
 
 async function loadPrice(force) {
   if (!P.item) return drawPrice();
@@ -157,7 +143,7 @@ async function loadPrice(force) {
   P.data = data;
   P.error = error;
   drawPrice();
-  if (data && (data.status === "trade" || (P.item.rarity === "unique" && data.status !== "noname")) && !T.data && !T.loading) loadTrade(null);
+  if (data && data.status === "trade" && !T.data && !T.loading) loadTrade(null);
 }
 
 // ---------- Trade oficial ----------
@@ -171,7 +157,8 @@ const median = (a) => {
 function listingPrice(l, rates) {
   if (Number.isFinite(l.divine)) return bestCoin(l.divine, rates);
   if (!l.price) return `<span class="sub">${L("sem preço", "no price")}</span>`;
-  return `<span class="pc">${amount(l.price.amount)} ${esc(l.price.currency)}</span>`;
+  const names = (T.data && T.data.coinNames) || {};
+  return `<span class="pc">${amount(l.price.amount)} ${esc(names[l.price.currency] || l.price.currency)}</span>`;
 }
 
 const DEF_NAME = { es: ["Escudo de Energia", "Energy Shield"], ar: ["Armadura", "Armour"], ev: ["Evasão", "Evasion"] };
@@ -266,7 +253,7 @@ function tradeHtml() {
   const head = `<h3>${L("Trade oficial", "Official trade")} <span>${d ? esc(d.league) : ""}</span></h3>`;
   if (T.loading && !d) return `<div class="pbox">${head}<div class="pin"><p class="tp">${L("Buscando no trade oficial…", "Searching the official trade site…")}</p></div></div><div class="pbox"></div>`;
   if (!d) {
-    return `<div class="pbox">${head}<div class="pin">${ninjaRef()}${T.error ? notice(esc(T.error)) : ""}<div class="pact"><button data-ta="search">${T.error ? L("Tentar de novo", "Try again") : L("Buscar no trade", "Search trade")}</button>${P.item && P.item.rarity !== "unique" ? `<button data-pa="mods">${L("Ver os mods deste item", "See this item's mods")}</button>` : ""}</div></div></div><div class="pbox"></div>`;
+    return `<div class="pbox">${head}<div class="pin">${T.error ? notice(esc(T.error)) : ""}<div class="pact"><button data-ta="search">${T.error ? L("Tentar de novo", "Try again") : L("Buscar no trade", "Search trade")}</button>${P.item && P.item.rarity !== "unique" ? `<button data-pa="mods">${L("Ver os mods deste item", "See this item's mods")}</button>` : ""}</div></div></div><div class="pbox"></div>`;
   }
   const ch = d.choice || {};
   const left = `<div class="pbox">${head}<div class="pin tpin">${tradeFilters(d)}
@@ -290,12 +277,13 @@ function listingOpen(l) {
 
 function resultsHtml(d) {
   // O trade ordena pela moeda do anuncio; aqui vale o valor convertido (sem cotacao vai para o fim)
-  const ls = [...d.listings].sort((a, b) => (Number.isFinite(a.divine) ? a.divine : Infinity) - (Number.isFinite(b.divine) ? b.divine : Infinity));
+  // (se algum anuncio esta numa moeda sem cotacao, fica a ordem do proprio trade, que ja vem do mais barato)
+  const ls = d.listings.every((l) => Number.isFinite(l.divine)) ? [...d.listings].sort((a, b) => a.divine - b.divine) : [...d.listings];
   const rar = (d.choice && d.choice.rarity) || "any";
   const title = d.plan.unique ? L("Anúncios mais baratos", "Cheapest listings") : L(...(CHEAPEST[rar] || CHEAPEST.any));
   const head = `<h3>${title} <span>${d.total.toLocaleString(LOCALE())} ${L("no total", "in total")} · ${esc(ago(d.at))}</span></h3>`;
   if (!ls.length) {
-    return `<div class="pbox">${head}<div class="pin">${buy(d)}${ninjaRef()}${notice(d.plan.unique ? L("Ninguém está vendendo este item agora.", "Nobody is selling this item right now.") : L("Nenhum anúncio com esses filtros. Desmarque o que for menos importante ou baixe os mínimos e clique em Buscar de novo.", "No listings with these filters. Untick the less important ones or lower the minimums and click Search again."))}</div></div>`;
+    return `<div class="pbox">${head}<div class="pin">${buy(d)}${notice(d.plan.unique ? L("Ninguém está vendendo este item agora.", "Nobody is selling this item right now.") : L("Nenhum anúncio com esses filtros. Desmarque o que for menos importante ou baixe os mínimos e clique em Buscar de novo.", "No listings with these filters. Untick the less important ones or lower the minimums and click Search again."))}</div></div>`;
   }
   const vals = ls.map((l) => l.divine).filter(Number.isFinite);
   const low = vals.length ? Math.min(...vals) : null;
@@ -315,7 +303,7 @@ function resultsHtml(d) {
       return `<tr><td class="tpr">${listingPrice(l, d.rates)}</td><td>${esc(info.join(" · "))}<div class="tml">${mods}${open ? `<div class="topen">${esc(open)}</div>` : ""}</div>${travelHtml(l, d)}</td><td class="rt sub">${l.indexed ? esc(ago(l.indexed)) : ""}</td></tr>`;
     })
     .join("");
-  return `<div class="pbox">${head}<div class="pin">${buy(d)}${ninjaRef()}${few}${sum}</div><table class="vars tlist">${rows}</table></div>`;
+  return `<div class="pbox">${head}<div class="pin">${buy(d)}${few}${sum}</div><table class="vars tlist">${rows}</table></div>`;
 }
 
 
@@ -350,14 +338,6 @@ async function travel(btn) {
 
 // Botao para abrir a mesma busca no site e comprar
 const buy = (d) => (d.url ? `<div class="buy"><button data-link="${esc(d.url)}">${L("Abrir esta busca no site do trade", "Open this search on the trade site")}</button><span class="sub">${L("para ver os vendedores e comprar", "to see the sellers and buy")}</span></div>` : "");
-// Unico: preco medio do poe.ninja como referencia
-function ninjaRef() {
-  const d = P.data;
-  if (!P.item || P.item.rarity !== "unique" || !d) return "";
-  if (d.status === "ok" && d.line) return `<p class="sub">${L("Referência do poe.ninja", "poe.ninja reference")}: ${bestCoin(d.line.value, d.rates)} · ${d.line.listings} ${L("anúncios", "listings")}${d.few ? L(" (poucos)", " (few)") : ""}</p>`;
-  return `<p class="sub">${L(`O poe.ninja não tem preço para este único na liga ${esc(P.league)}.`, `poe.ninja has no price for this unique in the ${esc(P.league)} league.`)}</p>`;
-}
-
 // Le as escolhas da tela
 function readChoice() {
   const d = T.data;

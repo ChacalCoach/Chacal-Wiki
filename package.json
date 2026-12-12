@@ -1,14 +1,14 @@
 {
   "name": "chacal-wiki",
   "productName": "Chacal Wiki",
-  "version": "0.9.12",
+  "version": "0.9.13",
   "description": "Wiki, mods, economia e price check de Path of Exile 2 em overlay",
   "author": "Chacal",
   "private": true,
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/parser.test.js test/mods.test.js test/price.test.js test/trade.test.js test/i18n.test.js test/trade2.test.js test/travel.test.js test/lootfilter.test.js",
+    "test": "node --test test/parser.test.js test/mods.test.js test/price.test.js test/trade.test.js test/i18n.test.js test/trade2.test.js test/travel.test.js test/lootfilter.test.js test/exchange.test.js",
     "pack": "electron-builder --win dir --publish never"
   },
   "dependencies": {

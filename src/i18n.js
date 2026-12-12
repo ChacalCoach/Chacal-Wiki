@@ -31,6 +31,8 @@ const FIXED = {
   "O trade recusou o pedido (erro 403).": "The trade site refused the request (error 403).",
   "O trade mandou uma resposta estranha.": "The trade site sent an odd reply.",
   "O trade mudou o formato da busca.": "The trade site changed its search format.",
+  "O trade mudou o formato da lista de moedas.": "The trade site changed its currency list format.",
+  "O trade mudou o formato da troca de moedas.": "The trade site changed its currency exchange format.",
   "Lista de busca incompleta.": "Incomplete search list.",
   "Lista de busca em formato inesperado.": "Search list in an unexpected format.",
   "A lista recebida é do PoE1.": "The list received is from PoE1.",
