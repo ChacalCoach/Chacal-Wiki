@@ -72,3 +72,7 @@ dialog{background:linear-gradient(160deg,#f2821e,#7a3410 50%,#f2821e);box-shadow
 /* Janela estreita: a marca encolhe e as abas apertam, para a engrenagem e o fechar nao sumirem */
 @media (max-width:1060px){.marca{display:none}h1{margin-right:6px}header{gap:7px}header button[data-tab]{padding:0 11px;gap:7px;font-size:15.5px}}
 @media (max-width:820px){header button[data-tab] svg{display:none}header button[data-tab]{padding:0 10px}}
+
+/* Aviso de versao nova no rodape */
+footer #novaver{border-color:#ff7a1a;color:#ffb070;box-shadow:0 0 6px #ff6a1a70}
+footer #novaver:hover{background:#2a1608}

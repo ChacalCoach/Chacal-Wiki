@@ -397,7 +397,26 @@ function setLang(l) {
   drawFilter();
   window.wiki.info().then(showInfo).catch(() => {});
   if (updatedAt) $("#lista").textContent = L("Lista de ", "List from ") + date(updatedAt);
+  drawNewVersion();
 }
+
+// Aviso de versao nova no rodape: abre a pagina de download no GitHub
+let newVersion = null;
+function drawNewVersion() {
+  const b = $("#novaver");
+  b.hidden = !newVersion;
+  if (!newVersion) return;
+  b.textContent = L(`Nova versão ${newVersion}`, `New version ${newVersion}`);
+  b.title = L("Abre a página de download no GitHub. O app não se atualiza sozinho: baixe o zip novo e extraia.", "Opens the download page on GitHub. The app does not update itself: download the new zip and extract it.");
+}
+function checkNewVersion() {
+  window.wiki.newVersion().then((v) => {
+    newVersion = v;
+    drawNewVersion();
+  }).catch(() => {});
+}
+$("#novaver").addEventListener("click", () => window.wiki.open("releases").catch(() => {}));
+checkNewVersion();
 
 async function loadIndex() {
   try {
@@ -600,6 +619,7 @@ $("#abrepp").addEventListener("click", async () => {
 });
 
 window.wiki.onShown(() => {
+  checkNewVersion();
   if (document.querySelector("dialog[open]")) return;
   const box = tab === "mods" ? $("#mq") : tab === "wiki" ? $("#q") : null;
   if (!box) return;

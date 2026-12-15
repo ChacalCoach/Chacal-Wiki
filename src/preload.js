@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld("wiki", {
   },
   refresh: () => call("refresh"),
   info: () => call("info"),
+  newVersion: () => call("newVersion"),
   setLang: (lang) => call("lang", lang),
   setShortcut: (s, which) => call("shortcut", s, which),
   filterList: () => call("filterList"),

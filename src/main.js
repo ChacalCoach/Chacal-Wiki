@@ -10,6 +10,7 @@ const { isItem, parseItem, findCategory, matchMods } = require("./item");
 const { Prices, pickLeague, ninjaUrl, ninjaPage, englishNames, ALL } = require("./price");
 const { say } = require("./i18n");
 const lootfilter = require("./lootfilter");
+const { Updates, RELEASES } = require("./update");
 const { Trade, TRADE_CAT, matchStats, defaultChoice, buildQuery, tradeUrl, exchangeUrl, typical, toDivine, itemDefences, openAffixes, fullChoice } = require("./trade");
 
 // Erro inesperado: grava em erros.log (pasta de dados do app) em vez de abrir caixa de erro na tela
@@ -44,7 +45,7 @@ const SHORTCUT = /^(?:(?:(?:Control|Alt|Shift)\+)*F(?:[1-9]|1\d|2[0-4])|(?:Shift
 // icone:// entrega os icones salvos no PC (ou baixa do poe2db na primeira vez)
 protocol.registerSchemesAsPrivileged([{ scheme: "icone", privileges: { secure: true } }]);
 
-let win, tray, wiki, prices, trade, settings, ready;
+let win, tray, wiki, prices, trade, settings, ready, updates;
 let tradeCache = null; // plano de busca do ultimo item
 let bases = []; // base de armadura -> atributo
 let baseLv = {}; // base de equipamento -> [nivel exigido, defesa (ar/ev/es...)]
@@ -100,6 +101,7 @@ function start() {
   });
   prices = new Prices({ cacheDir: path.join(app.getPath("userData"), "precos") });
   // O trade recusa pedidos sem identificacao: vai o nome e a versao do app (sem dados de quem usa)
+  updates = new Updates(app.getVersion());
   trade = new Trade({ cacheDir: path.join(app.getPath("userData"), "trade"), userAgent: `ChacalWiki/${app.getVersion()}`, cookie: poeCookie });
   try {
     bases = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "bases.json"), "utf8"));
@@ -1036,6 +1038,9 @@ function gameFilter(list) {
   return base ? base.id : "";
 }
 
+// Aviso de versao nova (GitHub): "0.9.15" ou null
+handle("newVersion", () => updates.check());
+
 handle("filterList", () => {
   const list = filterList();
   const st = filterState();
@@ -1069,6 +1074,7 @@ handle("open", async (target) => {
   if (CHANNELS.includes(target)) url = target;
   else if (target === "poe2db") url = "https://poe2db.tw/us/";
   else if (target === "paypal") url = PAYPAL_PAGE;
+  else if (target === "releases") url = RELEASES;
   else if (typeof target === "string" && (NINJA_PAGE.test(target) || TRADE_PAGE.test(target))) url = target;
   else if (wiki.known.has(target)) url = wiki.url(target, settings.lang === "pt" ? "pt" : "us");
   if (!url) throw new Error("Link não permitido.");

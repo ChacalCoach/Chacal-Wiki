@@ -27,6 +27,7 @@ Feito por Chacal ([youtube.com/@Chacal-OP](https://youtube.com/@Chacal-OP) · [t
   - os mínimos têm uma barra de arrastar;
   - para ver outro item, é só pôr o mouse nele no jogo e apertar o atalho de novo.
 - **Mercado:** o site oficial de trade dentro do app.
+- **Versão nova:** quando sair uma versão nova, aparece "Nova versão" no rodapé; o clique abre a página de download.
 - **Filtro:** escolha o seu filtro (o online do FilterBlade ou um .filter da pasta do jogo) e mude como cada item aparece no chão.
   - O que dá para mudar: mostrar ou esconder, tier, cores, tamanho, feixe de luz, ícone no minimapa e som.
   - Também ajusta:
