@@ -9,9 +9,10 @@ const API = "https://poe.ninja/poe2/api";
 const GAP_MS = 1000; // pausa minima entre pedidos
 const COOLDOWN_MS = 5 * 60 * 1000; // se o site recusar, esperar 5 min
 const FRESH_MS = 30 * 60 * 1000; // precos mais novos que isso nao sao baixados de novo
+const EXCHANGE_FRESH_MS = 10 * 60 * 1000; // Faustus: o poe.ninja atualiza de hora em hora, entao confere mais vezes
 const LEAGUES_MS = 6 * 60 * 60 * 1000;
 const FEW_LISTINGS = 20; // abaixo disso o preco medio nao e confiavel
-const FORMAT = 2; // versao do arquivo salvo; copias de versoes antigas sao baixadas de novo
+const FORMAT = 3; // versao do arquivo salvo; copias de versoes antigas sao baixadas de novo
 
 // Categorias do poe.ninja. "exchange" = troca de moedas; "stash" = anuncios de itens
 const EXCHANGE = [
@@ -55,7 +56,12 @@ function slim(kind, raw) {
     const items = new Map((raw.items || []).map((i) => [i.id, i]));
     lines = raw.lines
       .filter((l) => items.has(l.id))
-      .map((l) => ({ id: String(l.id), name: items.get(l.id).name, value: num(l.primaryValue), volume: num(l.volumePrimaryValue), spark: spark(l.sparkline), details: items.get(l.id).detailsId, icon: img(items.get(l.id).image) }));
+      .map((l) => ({
+        id: String(l.id), name: items.get(l.id).name, value: num(l.primaryValue), volume: num(l.volumePrimaryValue), spark: spark(l.sparkline),
+        details: items.get(l.id).detailsId, icon: img(items.get(l.id).image),
+        // Par mais negociado no Faustus: quantos deste item saem por 1 da outra moeda
+        pair: /^[a-z0-9-]{1,80}$/.test(String(l.maxVolumeCurrency || "")) && num(l.maxVolumeRate) > 0 ? { cur: String(l.maxVolumeCurrency), rate: num(l.maxVolumeRate) } : null,
+      }));
   } else {
     lines = raw.lines.map((l) => ({
       name: l.name, base: l.baseType || "", value: num(l.primaryValue), listings: num(l.listingCount), corrupted: l.corrupted === true,
@@ -102,7 +108,7 @@ function plan(item, group) {
     return [...UNIQUES].sort((a, b) => (b.type === first) - (a.type === first)).map((c) => c.type);
   }
   if (["magic", "rare", "normal"].includes(item.rarity) && !/gem|gema/i.test(item.cls)) return [];
-  const hint = /gem|gema/i.test(item.cls) ? ["UncutGems", "LineageSupportGems"] : /omen|pressági/i.test(item.cls) ? ["Ritual"] : /rune|runa|socket|encaix/i.test(item.cls) ? ["Runes", "SoulCores", "Idols"] : ["Currency"];
+  const hint = /gem|gema/i.test(item.cls) ? ["UncutGems", "LineageSupportGems"] : /omen|pressági/i.test(item.cls) ? ["Ritual"] : /rune|runa|socket|encaix/i.test(item.cls) ? ["Runes", "SoulCores", "Idols"] : /essence|essência/i.test(item.name) ? ["Essences"] : ["Currency"];
   return [...hint, ...EXCHANGE.map((c) => c.type).filter((t) => !hint.includes(t))];
 }
 
@@ -209,7 +215,7 @@ class Prices {
     if (!cat) throw new Error("Categoria de preço desconhecida.");
     const key = league + "|" + type;
     const saved = this.memory.get(key) || (await this.readJson(this.file(league, type)));
-    if (saved && saved.v === FORMAT && !force && this.now() - saved.savedAt < FRESH_MS) return this.memory.set(key, saved).get(key);
+    if (saved && saved.v === FORMAT && !force && this.now() - saved.savedAt < (cat.kind === "exchange" ? EXCHANGE_FRESH_MS : FRESH_MS)) return this.memory.set(key, saved).get(key);
     try {
       const where = cat.kind === "exchange" ? "economy/exchange/current/overview" : "economy/stash/current/item/overview";
       const raw = await this.request(`${API}/${where}?league=${encodeURIComponent(league)}&type=${type}`);

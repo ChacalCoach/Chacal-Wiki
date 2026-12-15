@@ -327,9 +327,20 @@ async function leagueNow() {
   return { data, name, league: data.list.find((l) => l.name === name) || { name, url: "" } };
 }
 
-// Cotacao da liga pelo trade: valor em Divine de cada moeda usada nos precos
+// Cotacao da liga: a do Faustus (poe.ninja); sem ela, a do trade. Valor em Divine de cada moeda usada nos precos
 async function tradeRates(league, withChaos) {
-  const rates = { exalted: await trade.rate(league, "exalted") };
+  try {
+    const c = await prices.category(league, "Currency");
+    if (c.rates && c.rates.exalted > 0) {
+      // Toda moeda do Faustus vira Divine (anuncio em Regal, Alchemy etc. tambem entra na conta)
+      const values = new Map(c.lines.filter((l) => l.id && l.value > 0).map((l) => [l.id, l.value]));
+      values.set("divine", 1);
+      values.set("exalted", 1 / c.rates.exalted);
+      if (c.rates.chaos > 0) values.set("chaos", 1 / c.rates.chaos);
+      return { rates: { ...c.rates, from: "faustus" }, values };
+    }
+  } catch {}
+  const rates = { exalted: await trade.rate(league, "exalted"), from: "trade" };
   if (withChaos) {
     try {
       rates.chaos = await trade.rate(league, "chaos");
@@ -352,22 +363,44 @@ async function coinNames(listings) {
   return out;
 }
 
-// Price Check: tudo no trade oficial (Instant Buyout). Equipamentos e unicos: busca com os mods;
-// moedas e itens de pilha: troca de moedas do trade.
+// Price Check. Equipamentos e unicos: busca no trade oficial com os mods (Instant Buyout).
+// Moedas, fragmentos, runas, soul cores, essencias etc.: preco do Faustus (troca de moedas do jogo) pelo poe.ninja;
+// se o item nao estiver no Faustus, troca de moedas do trade oficial.
 async function priceNow(force) {
   if (!lastItem) throw new Error("Nenhum item lido ainda.");
   const it = lastItem;
-  const { name: league } = await leagueNow();
+  const { name: league, league: info } = await leagueNow();
   if (it.rarity === "unique" || (["magic", "rare", "normal"].includes(it.rarity) && !/gem|gema/i.test(it.cls))) return { status: "trade", league };
-  const names = englishNames(it, wiki.index ? wiki.index.entries : []);
+  const entries = wiki.index ? wiki.index.entries : [];
+  const names = englishNames(it, entries);
   if (!names.name) return { status: "noname", league, names };
-  const coins = await trade.staticIndex();
-  const entry = coins.get(names.name);
-  if (!entry) return { status: "missing", league, names };
   if (force) {
     trade.searches.clear();
     trade.rateCache.clear();
   }
+  let faustusError = "";
+  try {
+    const cat = findCategory(it, entries, bases);
+    const group = cat && CATEGORIES.has(cat) ? CATEGORIES.get(cat).group : "";
+    const r = await prices.priceOf(it, { league, entries, group, force });
+    if (r.status === "ok" && r.line) {
+      return {
+        status: "faustus", league, names, type: r.type, line: { ...r.line, url: ninjaUrl(info.url, r.page, r.line.details) },
+        rates: r.rates ? { ...r.rates, from: "faustus" } : null, savedAt: r.savedAt, old: r.old, stack: it.stack || 1,
+      };
+    }
+  } catch (e) {
+    faustusError = e.message;
+  }
+  const ex = await tradeExchange(it, league, names);
+  return { ...ex, faustus: faustusError ? "error" : "missing", faustusError };
+}
+
+// Troca de moedas do trade oficial (Instant Buyout): para o que nao esta no Faustus
+async function tradeExchange(it, league, names) {
+  const coins = await trade.staticIndex();
+  const entry = coins.get(names.name);
+  if (!entry) return { status: "missing", league, names };
   // A Exalted e a moeda de conta: o preco dela vem do mercado de Divine (quantas Exalted valem 1 Divine),
   // que tem muito mais ofertas que o de quem vende Exalted por Divine.
   if (entry.id === "exalted") {

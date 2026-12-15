@@ -63,7 +63,37 @@ function ratesBox(rates) {
   return `<div class="pbox"><h3>${L("Cotação da liga", "League rates")} <span>${esc(P.league)}</span></h3><table class="rates">
 <tr><td>${coin(1, "divine")}</td><td class="rt">${coin(rates.exalted, "exalted")}</td></tr>
 ${rates.chaos ? `<tr><td>${coin(1, "divine")}</td><td class="rt">${coin(rates.chaos, "chaos")}</td></tr><tr><td>${coin(1, "chaos")}</td><td class="rt">${coin(rates.exalted / rates.chaos, "exalted")}</td></tr>` : ""}
-</table><div class="pin"><p class="sub">${L("Cotação pelo trade oficial (Instant Buyout), atualizada a cada 10 min.", "Rates from the official trade site (Instant Buyout), refreshed every 10 min.")}</p></div></div>`;
+</table><div class="pin"><p class="sub">${rates.from === "faustus"
+    ? L("Cotação do Faustus (troca de moedas do jogo), pelo poe.ninja.", "Faustus rates (in-game currency exchange), from poe.ninja.")
+    : L("Cotação pelo trade oficial (Instant Buyout), atualizada a cada 10 min.", "Rates from the official trade site (Instant Buyout), refreshed every 10 min.")}</p></div></div>`;
+}
+
+// Moedas, fragmentos, runas, soul cores, essencias...: preco do Faustus (troca de moedas do jogo) pelo poe.ninja
+const PAIRNAME = { divine: "Divine", exalted: "Exalted", chaos: "Chaos" };
+function faustusBox(d) {
+  const l = d.line;
+  const name = (d.names && d.names.name) || l.name;
+  // Divine e Exalted: mostra quantas Exalted valem 1 Divine
+  const pairCoin = l.id === "divine" || l.id === "exalted";
+  const big = pairCoin && d.rates && d.rates.exalted ? `${coin(1, "divine", true)} = ${coin(d.rates.exalted, "exalted", true)}` : bestCoin(l.value, d.rates, true);
+  const others = pairCoin ? (d.rates && d.rates.chaos ? `<p>1 Divine = ${coin(d.rates.chaos, "chaos")}</p>` : "") : `<p>${otherCoins(l.value, d.rates)}</p>`;
+  const stack = P.item && P.item.stack > 1 && l.id !== "divine" ? `<p>${L("Pilha de", "Stack of")} ${P.item.stack}: ${l.id === "exalted" ? coin(l.value * P.item.stack, "divine") : bestCoin(l.value * P.item.stack, d.rates)}</p>` : "";
+  // O par mais negociado, do jeito que aparece no Faustus
+  let pair = "";
+  if (l.pair && !pairCoin) {
+    const other = esc(PAIRNAME[l.pair.cur] || l.pair.cur);
+    pair = l.pair.rate >= 1
+      ? `<p>${L("No Faustus", "At Faustus")}: 1 ${other} = ${amount(l.pair.rate)} ${esc(name)}</p>`
+      : `<p>${L("No Faustus", "At Faustus")}: 1 ${esc(name)} = ${amount(1 / l.pair.rate)} ${other}</p>`;
+  }
+  const vol = l.volume ? `${L("volume em 24 h", "24 h volume")}: ${amount(l.volume)} Divine` : "";
+  const thin = l.volume > 0 && l.volume < 1 ? notice(L("Quase ninguém trocou este item no Faustus nas últimas 24 h: o preço pode estar errado.", "Almost nobody traded this item at Faustus in the last 24 h: the price may be off.")) : "";
+  return `<div class="pbox"><h3>${L("Faustus", "Faustus")} <span>${L("troca de moedas do jogo", "in-game currency exchange")} · poe.ninja · ${esc(ago(d.savedAt))}</span></h3><div class="pin">
+${thin}<div class="big">${big}</div>${others}${pair}${stack}
+${sparkSvg(l.spark)}
+<p class="sub">${L("7 dias", "7 days")}: ${change(l.spark) || L("sem dados", "no data")}${vol ? " · " + esc(vol) : ""}</p>
+<p class="sub">${L("O poe.ninja junta os negócios do Faustus de hora em hora: dentro do jogo o preço pode estar um pouco diferente.", "poe.ninja gathers Faustus trades every hour: in game the price may be slightly different.")}</p>
+</div><div class="pact"><button data-pa="eco">${L("Ver na Economia", "See in Economy")}</button>${l.url ? `<button data-link="${esc(l.url)}">${L("Ver no poe.ninja", "See on poe.ninja")}</button>` : ""}<button data-pa="refresh">${L("Atualizar preço", "Refresh price")}</button></div></div>`;
 }
 
 // Moedas e itens de pilha: troca de moedas do trade oficial, so Instant Buyout
@@ -103,22 +133,29 @@ function drawPrice() {
   if (!it) {
     const key = esc($("#precotecla").dataset.key || "");
     body = L(
-      `<div class="vazio"><p><b>No jogo:</b> deixe o mouse em cima de um item e aperte <b>${key}</b>.</p><p>Moedas, fragmentos, runas, essências, presságios e gemas brutas: troca de moedas do trade oficial, só Instant Buyout.</p><p>Raros, mágicos, normais e únicos: busca no trade oficial com os mods do item. Você escolhe quais mods contam e o valor mínimo de cada um.</p><p>Para ver a lista inteira de preços, use a aba <b>Economia</b>.</p></div>`,
-      `<div class="vazio"><p><b>In game:</b> hover an item and press <b>${key}</b>.</p><p>Currency, fragments, runes, essences, omens and uncut gems: currency exchange on the official trade site, Instant Buyout only.</p><p>Rare, magic, normal and unique items: search on the official trade site with the item's mods. You choose which mods count and the minimum value of each one.</p><p>To see the full price list, use the <b>Economy</b> tab.</p></div>`,
+      `<div class="vazio"><p><b>No jogo:</b> deixe o mouse em cima de um item e aperte <b>${key}</b>.</p><p>Moedas, fragmentos, runas, soul cores, essências, presságios e gemas brutas: preço do Faustus (troca de moedas do jogo), pelo poe.ninja.</p><p>Raros, mágicos, normais e únicos: busca no trade oficial com os mods do item. Você escolhe quais mods contam e o valor mínimo de cada um.</p><p>Para ver a lista inteira de preços, use a aba <b>Economia</b>.</p></div>`,
+      `<div class="vazio"><p><b>In game:</b> hover an item and press <b>${key}</b>.</p><p>Currency, fragments, runes, soul cores, essences, omens and uncut gems: Faustus price (in-game currency exchange), from poe.ninja.</p><p>Rare, magic, normal and unique items: search on the official trade site with the item's mods. You choose which mods count and the minimum value of each one.</p><p>To see the full price list, use the <b>Economy</b> tab.</p></div>`,
     );
-  } else if (P.loading) body = `<p class="tp vazio">${L("Buscando o preço no trade oficial…", "Loading the price from the official trade site…")}</p>`;
+  } else if (P.loading) body = `<p class="tp vazio">${L("Buscando o preço…", "Loading the price…")}</p>`;
   else if (P.error) body = `<div class="vazio">${notice(esc(P.error))}<button data-pa="retry">${L("Tentar de novo", "Try again")}</button></div>`;
   else if (d) {
     if (d.status === "trade") {
       body = tradeHtml();
       one = false;
+    } else if (d.status === "faustus") {
+      if (d.old) notes += notice(L(`Não consegui atualizar agora. Mostrando os preços salvos ${esc(ago(d.savedAt))}.`, `Could not update now. Showing prices saved ${esc(ago(d.savedAt))}.`));
+      body = faustusBox(d) + ratesBox(d.rates);
+      one = false;
     } else if (d.status === "exchange") {
+      notes += notice(d.faustus === "error"
+        ? L("Não consegui ler o Faustus no poe.ninja agora. Mostrando a troca de moedas do trade oficial.", "Could not read Faustus on poe.ninja right now. Showing the official trade currency exchange.")
+        : L("Este item não está no Faustus. Mostrando a troca de moedas do trade oficial.", "This item is not at Faustus. Showing the official trade currency exchange."));
       body = exchangeBox(d) + ratesBox(d.rates);
       one = false;
     } else if (d.status === "noname") body = notice(L("Não achei o nome em inglês deste item, e o trade busca pelo nome em inglês.", "Could not find this item's English name, and the trade site searches by English name.") + wiki);
-    else body = notice(L(`“${esc((d.names && d.names.name) || it.name)}” não está na troca de moedas do trade oficial.`, `“${esc((d.names && d.names.name) || it.name)}” is not in the official currency exchange.`) + wiki);
+    else body = notice(L(`“${esc((d.names && d.names.name) || it.name)}” não está no Faustus nem na troca de moedas do trade oficial.`, `“${esc((d.names && d.names.name) || it.name)}” is not at Faustus nor in the official currency exchange.`) + wiki);
   }
-  setSource("trade");
+  setSource(d && d.status === "faustus" ? "ninja" : "trade");
   $("#pnotes").innerHTML = notes;
   $("#pbody").className = "pbody" + (one ? " one" : "");
   $("#pbody").innerHTML = body;

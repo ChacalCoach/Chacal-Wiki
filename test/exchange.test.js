@@ -24,3 +24,19 @@ test("lista de moedas do trade pula separadores e codigos estranhos", () => {
   assert.strictEqual(exchangeUrl("pt", "Standard", "abc"), "https://br.pathofexile.com/trade2/exchange/poe2/Standard/abc");
   assert.strictEqual(exchangeUrl("en", "Standard", "a/b"), null);
 });
+
+test("faustus: guarda o par mais negociado e recusa moeda estranha", () => {
+  const { slim } = require("../src/price");
+  const raw = {
+    core: { primary: "divine", rates: { exalted: 144.9, chaos: 27.05 } },
+    items: [{ id: "alch", name: "Orb of Alchemy", detailsId: "orb-of-alchemy" }, { id: "x", name: "X", detailsId: "x" }],
+    lines: [
+      { id: "alch", primaryValue: 0.01108, volumePrimaryValue: 249.5, maxVolumeCurrency: "exalted", maxVolumeRate: 0.6229 },
+      { id: "x", primaryValue: 1, maxVolumeCurrency: "<b>", maxVolumeRate: 2 },
+    ],
+  };
+  const d = slim("exchange", raw);
+  assert.deepStrictEqual(d.lines[0].pair, { cur: "exalted", rate: 0.6229 });
+  assert.strictEqual(d.lines[1].pair, null);
+  assert.strictEqual(d.rates.exalted, 144.9);
+});

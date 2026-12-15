@@ -21,8 +21,8 @@ Feito por Chacal ([youtube.com/@Chacal-OP](https://youtube.com/@Chacal-OP) · [t
 - **Wiki:** busca no PoE2DB (gemas, únicos, moedas, monstros, áreas...).
 - **Mods:** prefixos e sufixos do item, com tiers e o que já está no item.
 - **Economia:** tabelas de preço do poe.ninja.
-- **Price Check (tudo no trade oficial, só Instant Buyout):**
-  - moedas, fragmentos, runas, essências, presságios e gemas brutas: troca de moedas do trade, com o preço típico, as ofertas mais baratas e o estoque;
+- **Price Check:**
+  - moedas, fragmentos, runas, soul cores, essências, presságios e gemas brutas: preço do Faustus (troca de moedas do jogo), pelo poe.ninja;
   - equipamentos: busca no site oficial de trade (Instant Buyout), com os mods do item;
   - os mínimos têm uma barra de arrastar;
   - para ver outro item, é só pôr o mouse nele no jogo e apertar o atalho de novo.
