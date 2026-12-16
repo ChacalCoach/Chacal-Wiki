@@ -112,12 +112,28 @@ function rollInfo(rolls) {
 
 const DEF_KEYS = ["es", "ar", "ev"];
 
+// Filtros de equipamento do trade alem das defesas: DPS da arma e encaixes de aumento
+const WEAPON_KEYS = ["dps", "pdps", "edps"];
+const SOCKETS_KEY = "rune_sockets";
+const tenth = (v) => Math.round(v * 10) / 10;
+
 // Defesas do item -> [{key, now, at20}]. O trade compara todo mundo como se tivesse 20% de qualidade,
 // e no PoE2 a qualidade multiplica a defesa a parte: 345 com 0% vira 414 com 20%.
+// Armas: DPS total, fisico e elemental (o trade compara o DPS do jeito que esta, sem ajustar a qualidade).
+// Encaixes: quantos o item tem (base Exceptional tem a mais).
 function itemDefences(item) {
   const def = item.def || {};
   const q = item.quality || 0;
-  return DEF_KEYS.filter((k) => def[k] > 0).map((k) => ({ key: k, now: def[k], at20: q >= 20 ? def[k] : Math.round((def[k] * 120) / (100 + q)) }));
+  const out = DEF_KEYS.filter((k) => def[k] > 0).map((k) => ({ key: k, now: def[k], at20: q >= 20 ? def[k] : Math.round((def[k] * 120) / (100 + q)) }));
+  const w = item.weapon;
+  if (w && w.aps > 0) {
+    const pdps = tenth(w.phys * w.aps), edps = tenth(w.ele * w.aps);
+    const dps = tenth((w.phys + w.ele) * w.aps);
+    if (dps > 0) out.push({ key: "dps", now: dps, at20: dps });
+    if (pdps > 0 && edps > 0) out.push({ key: "pdps", now: pdps, at20: pdps }, { key: "edps", now: edps, at20: edps });
+  }
+  if (item.sockets > 0) out.push({ key: SOCKETS_KEY, now: item.sockets, at20: item.sockets, exact: true });
+  return out;
 }
 
 // Quantos prefixos e sufixos ainda cabem (so com a copia avancada, que diz o que e cada mod)
@@ -150,7 +166,11 @@ function planDefaults(plan) {
   const r = RARITIES.includes(plan.rarity) ? plan.rarity : "any";
   const simple = r === "magic" || r === "normal";
   const defs = {};
-  for (const d of plan.defs || []) defs[d.key] = { on: r === "magic", min: minOf(d.at20) };
+  for (const d of plan.defs || []) {
+    // Base Exceptional: ja comeca filtrando pela quantidade de encaixes, que e o que faz ela valer mais
+    const on = d.key === SOCKETS_KEY ? !!plan.exceptional : DEF_KEYS.includes(d.key) && r === "magic";
+    defs[d.key] = { on, min: d.exact ? d.now : minOf(d.at20) };
+  }
   return {
     rarity: plan.unique ? "any" : r,
     sameBase: !plan.unique && simple,
@@ -256,7 +276,10 @@ function slimListing(r) {
     tiers: [...tiers(it.implicitMods), ...tiers(it.explicitMods), ...tiers(it.desecratedMods), ...tiers(it.fracturedMods)].slice(0, 12),
     rarity: ["normal", "magic", "rare", "unique"].includes(String(it.rarity || "").toLowerCase()) ? String(it.rarity).toLowerCase() : "",
     // defesas como o trade compara (20% de qualidade)
-    def: Object.fromEntries(DEF_KEYS.map((k) => [k, +(it.extended && it.extended[k]) || 0]).filter(([, v]) => v > 0)),
+    def: Object.fromEntries([
+      ...[...DEF_KEYS, ...WEAPON_KEYS].map((k) => [k, tenth(+(it.extended && it.extended[k]) || 0)]),
+      [SOCKETS_KEY, Array.isArray(it.sockets) ? it.sockets.length : 0],
+    ].filter(([, v]) => v > 0)),
     // viagem ao hideout do vendedor (so com login no site)
     hideout: typeof l.hideout_token === "string" && HIDEOUT_TOKEN.test(l.hideout_token) ? l.hideout_token : "",
     exp: typeof l.hideout_token === "string" && HIDEOUT_TOKEN.test(l.hideout_token) ? tokenExp(l.hideout_token) : 0,

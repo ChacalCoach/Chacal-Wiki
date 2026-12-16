@@ -198,7 +198,12 @@ function listingPrice(l, rates) {
   return `<span class="pc">${amount(l.price.amount)} ${esc(names[l.price.currency] || l.price.currency)}</span>`;
 }
 
-const DEF_NAME = { es: ["Escudo de Energia", "Energy Shield"], ar: ["Armadura", "Armour"], ev: ["Evasão", "Evasion"] };
+const DEF_NAME = {
+  es: ["Escudo de Energia", "Energy Shield"], ar: ["Armadura", "Armour"], ev: ["Evasão", "Evasion"],
+  dps: ["DPS total", "Total DPS"], pdps: ["DPS físico", "Physical DPS"], edps: ["DPS elemental", "Elemental DPS"],
+  rune_sockets: ["Encaixes de aumento", "Augment sockets"],
+};
+const defValue = (v) => (Number.isInteger(v) ? String(v) : v.toLocaleString(LOCALE(), { maximumFractionDigits: 1 }));
 const RAR = { any: ["Qualquer", "Any"], normal: ["Só normais", "Normal only"], magic: ["Só mágicos", "Magic only"], rare: ["Só raros", "Rare only"] };
 const CHEAPEST = { any: ["Anúncios mais baratos", "Cheapest listings"], normal: ["Normais mais baratos", "Cheapest normal items"], magic: ["Mágicos mais baratos", "Cheapest magic items"], rare: ["Raros mais baratos", "Cheapest rare items"] };
 // Barra de arrastar ao lado da caixa: vai de metade do valor do item ate ele (no "máx." vai do valor ate 1,5x)
@@ -249,7 +254,7 @@ function tradeFilters(d) {
   for (const x of p.defs || []) {
     const c = (ch.defs && ch.defs[x.key]) || {};
     const q20 = x.at20 !== x.now ? ` <span class="sub" title="${esc(L("O trade compara todos os itens como se tivessem 20% de qualidade", "The trade site compares every item as if it had 20% quality"))}">→ ${x.at20} ${L("com 20% de qualidade", "at 20% quality")}</span>` : "";
-    rows.push(`<tr><td><input type="checkbox" data-td="${x.key}"${c.on ? " checked" : ""} aria-label="${esc(L("Usar na busca", "Use in the search"))}"></td><td>${L(...DEF_NAME[x.key])}: <b>${x.now}</b>${q20}</td><td class="rt">${minBox(`data-tdv="${x.key}"`, c.min, "", x.at20)}</td></tr>`);
+    rows.push(`<tr><td><input type="checkbox" data-td="${x.key}"${c.on ? " checked" : ""} aria-label="${esc(L("Usar na busca", "Use in the search"))}"></td><td>${L(...DEF_NAME[x.key])}: <b>${defValue(x.now)}</b>${q20}${x.key === "rune_sockets" && p.exceptional ? ` <span class="ttier">Exceptional</span>` : ""}</td><td class="rt">${minBox(`data-tdv="${x.key}"`, c.min, "", x.at20)}</td></tr>`);
   }
   if (p.ilvl) rows.push(`<tr><td><input type="checkbox" id="tilvl"${ch.ilvl && ch.ilvl.on ? " checked" : ""} aria-label="${esc(L("Usar na busca", "Use in the search"))}"></td><td>${L("Nível do item", "Item level")}: <b>${p.ilvl}</b></td><td class="rt">${minBox('id="tilvlv"', ch.ilvl && ch.ilvl.min, "", p.ilvl, "ilvl")}</td></tr>`);
   if (p.quality) rows.push(`<tr><td><input type="checkbox" id="tqual"${ch.quality && ch.quality.on ? " checked" : ""} aria-label="${esc(L("Usar na busca", "Use in the search"))}"></td><td>${L("Qualidade", "Quality")}: <b>${p.quality}%</b></td><td class="rt">${minBox('id="tqualv"', ch.quality && ch.quality.min, "", p.quality, "quality")}</td></tr>`);
@@ -332,7 +337,7 @@ function resultsHtml(d) {
       const info = [
         l.ilvl ? L("nível ", "level ") + l.ilvl : "",
         rar === "any" && l.rarity ? rarityName(l.rarity) : "",
-        ...Object.entries(l.def || {}).map(([k, v]) => `${L(...DEF_NAME[k])} ${v}`),
+        ...Object.entries(l.def || {}).filter(([k]) => DEF_NAME[k]).map(([k, v]) => `${L(...DEF_NAME[k])} ${defValue(v)}`),
         l.corrupted ? L("corrompido", "corrupted") : "",
       ].filter(Boolean);
       const open = listingOpen(l);

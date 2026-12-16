@@ -677,6 +677,7 @@ async function tradePlan() {
       base: base || "",
       rarity: ["normal", "magic", "rare"].includes(it.rarity) ? it.rarity : "any",
       defs: itemDefences(it),
+      exceptional: !!it.exceptional,
       ilvl: it.level || 0,
       quality: it.quality || 0,
       open: openAffixes(it, category),
@@ -700,7 +701,7 @@ async function tradeNow(choice) {
     league,
     plan: {
       category: plan.category, base: plan.base, unique: plan.unique || null, rarity: plan.rarity || "any",
-      defs: plan.defs || [], ilvl: plan.ilvl || 0, quality: plan.quality || 0, open: plan.open || null,
+      defs: plan.defs || [], exceptional: !!plan.exceptional, ilvl: plan.ilvl || 0, quality: plan.quality || 0, open: plan.open || null,
       mods: plan.mods.map((m) => ({ ...m, def: defaultChoice(m, plan) })),
     },
     choice: chosen,

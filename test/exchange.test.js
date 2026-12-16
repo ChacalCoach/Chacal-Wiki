@@ -40,3 +40,20 @@ test("faustus: guarda o par mais negociado e recusa moeda estranha", () => {
   assert.strictEqual(d.lines[1].pair, null);
   assert.strictEqual(d.rates.exalted, 144.9);
 });
+
+test("arma: DPS total, fisico e elemental; base Exceptional com encaixes", () => {
+  const { parseItem } = require("../src/item");
+  const { itemDefences, planDefaults, buildQuery } = require("../src/trade");
+  const dagger = parseItem("Item Class: Daggers\nRarity: Rare\nX\nCrescent Dagger\n--------\nQuality: +20% (augmented)\nPhysical Damage: 44-101 (augmented)\nElemental Damage: 80-120 (augmented), 10-263 (augmented)\nAttacks per Second: 2.27 (augmented)\n--------\nItem Level: 82");
+  const d = Object.fromEntries(itemDefences(dagger).map((x) => [x.key, x.now]));
+  assert.deepStrictEqual(d, { dps: 701.4, pdps: 164.6, edps: 536.9 });
+  const pt = parseItem("Classe do Item: Talismãs\nRaridade: Normal\nTalismã Pesado Excepcional\n--------\nDano Físico: 1.065-1.098\nAtaques por Segundo: 1,10\n--------\nEncaixes: S S S\n--------\nArmadura: 1.234");
+  assert.strictEqual(pt.exceptional, true);
+  assert.strictEqual(pt.base, "Talismã Pesado");
+  assert.strictEqual(pt.sockets, 3);
+  assert.strictEqual(pt.def.ar, 1234);
+  assert.strictEqual(pt.weapon.phys, 1081.5);
+  const plan = { rarity: "normal", defs: itemDefences(pt), exceptional: true, mods: [], category: "weapon.talisman" };
+  const q = buildQuery(plan, planDefaults(plan)).query;
+  assert.deepStrictEqual(q.filters.equipment_filters.filters.rune_sockets, { min: 3 });
+});

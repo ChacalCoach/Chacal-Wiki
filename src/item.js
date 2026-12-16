@@ -8,16 +8,30 @@ const WORDS = {
     cls: "Item Class: ", rarity: "Rarity: ", level: "Item Level: ", quality: "Quality: ", stack: "Stack Size: ", unidentified: /^Unidentified/, corrupted: /^(Twice )?Corrupted$/,
     cannotUse: /^You cannot use this item/, prefix: "Prefix Modifier", suffix: "Suffix Modifier", implicit: "Implicit Modifier", unique: "Unique Modifier",
     defences: { str: "Armour: ", dex: "Evasion Rating: ", int: "Energy Shield: " },
+    sockets: "Sockets: ", exceptional: /^Exceptional /,
+    weapon: { phys: "Physical Damage: ", ele: "Elemental Damage: ", fire: "Fire Damage: ", cold: "Cold Damage: ", light: "Lightning Damage: ", aps: "Attacks per Second: " },
     rarities: { Normal: "normal", Magic: "magic", Rare: "rare", Unique: "unique", Currency: "currency", Gem: "gem" },
   },
   pt: {
     cls: "Classe do Item: ", rarity: "Raridade: ", level: "Nível do Item: ", quality: "Qualidade: ", stack: "Tamanho da Pilha: ", unidentified: /^Sem Identificação/, corrupted: /^Corrompido( Duas Vezes)?$/,
     cannotUse: /^Você não pode usar este item/, prefix: "Modificador de Prefixo", suffix: "Modificador de Sufixo", implicit: "Modificador Implícito", unique: "Modificador Único",
     defences: { str: "Armadura: ", dex: "Evasão: ", int: "Escudo de Energia: " },
+    sockets: "Encaixes: ", exceptional: / Excepcional$/,
+    weapon: { phys: "Dano Físico: ", ele: "Dano Elemental: ", fire: "Dano de Fogo: ", cold: "Dano de Frio: ", light: "Dano Elétrico: ", aps: "Ataques por Segundo: " },
     rarities: { Normal: "normal", Mágico: "magic", Raro: "rare", Único: "unique", Moeda: "currency", Gema: "gem" },
   },
 };
 const SPLIT = /^-{4,}$/;
+
+// "1,234" ou "1.234" -> 1234 (numeros inteiros do item, como defesa e dano)
+const whole = (s) => parseInt(String(s || "").replace(/(\d)[.,](?=\d{3}\b)/g, "$1"), 10) || 0;
+// "44-101 (augmented), 10-263 (lightning)" -> media somada: (44+101)/2 + (10+263)/2
+const avgDamage = (s) => [...String(s || "").replace(/(\d)[.,](?=\d{3}\b)/g, "$1").matchAll(/(\d+)\s*[-–]\s*(\d+)/g)].reduce((t, m) => t + (+m[1] + +m[2]) / 2, 0);
+// "2.27" ou "2,27" -> 2.27
+const decimal = (s) => {
+  const m = /\d+(?:[.,]\d+)?/.exec(String(s || ""));
+  return m ? +m[0].replace(",", ".") : 0;
+};
 
 const isItem = (text) => typeof text === "string" && text.length < 20000 && Object.values(WORDS).some((w) => text.trimStart().startsWith(w.cls));
 
@@ -62,15 +76,26 @@ function parseItem(text) {
     cls: value(w.cls),
     rarity: w.rarities[value(w.rarity)] || "other",
     name: names[0] || "",
-    base: names[names.length - 1] || "",
+    // "Exceptional Lumbering Talisman" -> "Lumbering Talisman" (o trade e a lista de bases nao tem a palavra)
+    base: (names[names.length - 1] || "").replace(w.exceptional, ""),
     level: parseInt(value(w.level), 10) || 0,
     stack: parseInt(value(w.stack).replace(/[.,\s]/g, ""), 10) || 1, // "1.234/40" -> 1234
     corrupted: lines.some((l) => w.corrupted.test(l)),
     unidentified: lines.some((l) => w.unidentified.test(l)),
-    defences: Object.keys(w.defences).filter((k) => parseInt(value(w.defences[k]), 10) > 0).join("_"),
+    defences: Object.keys(w.defences).filter((k) => whole(value(w.defences[k])) > 0).join("_"),
     quality: parseInt(value(w.quality), 10) || 0, // "+20% (augmented)" -> 20
     // Armadura, Evasao e Escudo de Energia como aparecem no item
-    def: { ar: parseInt(value(w.defences.str), 10) || 0, ev: parseInt(value(w.defences.dex), 10) || 0, es: parseInt(value(w.defences.int), 10) || 0 },
+    def: { ar: whole(value(w.defences.str)), ev: whole(value(w.defences.dex)), es: whole(value(w.defences.int)) },
+    // Encaixes de aumento ("Sockets: S S S" -> 3) e base Exceptional (tem encaixes a mais)
+    sockets: value(w.sockets).split(/\s+/).filter(Boolean).length,
+    exceptional: names.some((l) => w.exceptional.test(l)),
+    // Arma: dano medio (fisico e elemental) e ataques por segundo, como aparecem no item
+    weapon: (() => {
+      const aps = decimal(value(w.weapon.aps));
+      if (!aps) return null;
+      const ele = value(w.weapon.ele) ? avgDamage(value(w.weapon.ele)) : avgDamage(value(w.weapon.fire)) + avgDamage(value(w.weapon.cold)) + avgDamage(value(w.weapon.light));
+      return { phys: avgDamage(value(w.weapon.phys)), ele, aps };
+    })(),
     advanced: false,
     mods: [],
     implicits: [], // linhas de cada implicito (usadas na busca do trade)

@@ -24,6 +24,8 @@ Feito por Chacal ([youtube.com/@Chacal-OP](https://youtube.com/@Chacal-OP) · [t
 - **Price Check:**
   - moedas, fragmentos, runas, soul cores, essências, presságios e gemas brutas: preço do Faustus (troca de moedas do jogo), pelo poe.ninja;
   - equipamentos: busca no site oficial de trade (Instant Buyout), com os mods do item;
+  - armas: filtros de DPS total, físico e elemental;
+  - bases Exceptional: a busca já filtra pela quantidade de encaixes;
   - os mínimos têm uma barra de arrastar;
   - para ver outro item, é só pôr o mouse nele no jogo e apertar o atalho de novo.
 - **Mercado:** o site oficial de trade dentro do app.
