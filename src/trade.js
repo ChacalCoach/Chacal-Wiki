@@ -50,8 +50,17 @@ function indexStats(raw) {
     for (const e of g.entries || []) {
       if (!e || !e.id || !e.text) continue;
       const key = `${e.type}|${shape(e.text)}`;
-      if (!map.has(key)) map.set(key, { id: e.id, text: e.text });
+      if (!map.has(key)) map.set(key, { id: e.id, text: e.text, ids: [e.id] });
+      else if (!map.get(key).ids.includes(e.id)) map.get(key).ids.push(e.id); // mesmo texto, outro id
     }
+  }
+  // O trade repete mods: o mesmo texto com ids diferentes ("#% more Spell Damage" 3 vezes) e
+  // versoes com nota no fim ("... on Kill (Jewel)"). So um deles tem anuncios, e nao da para saber qual:
+  // a busca aceita qualquer um (grupo "count"). "(local)" fica de fora: e outro mod.
+  for (const [key, hit] of map) {
+    const m = /^(.+) \((?!local\))[^()]{1,30}\)$/.exec(key);
+    const plainHit = m && map.get(m[1]);
+    if (plainHit) for (const id of hit.ids) if (!plainHit.ids.includes(id)) plainHit.ids.push(id);
   }
   return map;
 }
@@ -92,6 +101,7 @@ function matchStats(item, index, cat) {
       const nums = numbers(text);
       const value = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length) * (hit ? hit.sign : 1) : null;
       const m = { text, kind: g.kind, id: hit ? hit.id : null, value: value === null ? null : Math.round(value * 100) / 100 };
+      if (hit && hit.ids && hit.ids.length > 1) m.ids = hit.ids.slice(0, 8);
       if (g.tier) m.tier = g.tier;
       const r = rollInfo(rolls);
       if (r) m.roll = r;
@@ -145,8 +155,11 @@ function openAffixes(item, category) {
 }
 
 // Minimo padrao: 90% do valor do item (para "reduced", o maximo)
+// Nivel de skill ("+3 to Level of all Spell Skills"): o minimo e o valor exato do item
+const SKILL_LEVEL = /\bto level of (all|socketed)\b|\bao n[ií]vel de tod[ao]s\b/i;
 function defaultFilter(m) {
   if (m.value === null) return {};
+  if (m.value > 0 && SKILL_LEVEL.test(m.text || "")) return { min: m.value };
   const v = m.value * 0.9;
   const whole = Number.isInteger(m.value);
   if (m.value < 0) return { max: whole ? Math.ceil(v) : Math.ceil(v * 10) / 10 };
@@ -237,9 +250,12 @@ function buildQuery(plan, given) {
     const value = {};
     if (Number.isFinite(c.min)) value.min = c.min;
     if (Number.isFinite(c.max)) value.max = c.max;
-    q.stats[0].filters.push({ id: m.id, value, disabled: false });
+    // Mod repetido na lista do trade: vale qualquer um dos ids (grupo "count" com minimo 1)
+    if (Array.isArray(m.ids) && m.ids.length > 1) q.stats.push({ type: "count", value: { min: 1 }, filters: m.ids.map((id) => ({ id, value, disabled: false })) });
+    else q.stats[0].filters.push({ id: m.id, value, disabled: false });
   });
-  if (!q.stats[0].filters.length) delete q.stats;
+  q.stats = (q.stats || []).filter((g) => g.filters.length);
+  if (!q.stats.length) delete q.stats;
   if (plan.corrupted === false) q.filters.misc_filters = { filters: { corrupted: { option: "false" } } };
   return { query: q, sort: { price: "asc" } };
 }

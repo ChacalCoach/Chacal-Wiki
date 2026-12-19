@@ -120,7 +120,56 @@ function drawFBars() {
     `<span class="sp"></span><button data-fc="mine" class="fmine ${F.cat === "mine" ? "on" : ""}" aria-pressed="${F.cat === "mine"}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.6L12 17.1l-5.9 3.3 1.3-6.6-4.9-4.5 6.6-.8z"/></svg>${L("Meus ajustes", "My changes")} <i>${n}</i></button>`;
 }
 
+// Painel "Levar ajustes para…": manda os ajustes deste filtro para outro, ou copia de outro para este
+let fPanel = false;
+function drawFPanel() {
+  const box = $("#fpanel");
+  const others = F.list.filter((f) => f.id !== F.base);
+  const open = fPanel && !!F.data;
+  box.hidden = !open;
+  $("#fmove").setAttribute("aria-expanded", String(open));
+  $("#fmove").classList.toggle("on", open);
+  if (!open) return;
+  const cur = F.list.find((f) => f.id === F.base);
+  const n = Object.keys(F.ov).length;
+  const name = esc(cur ? cur.name : "");
+  const opt = (f) => `<option value="${esc(f.id)}">${esc(f.name)}${f.count ? ` (${f.count} ${L("ajustes", "changes")})` : ""}</option>`;
+  const push = !others.length
+    ? `<p class="sub">${L("Não há outro filtro na pasta do jogo.", "There is no other filter in the game folder.")}</p>`
+    : !n
+      ? `<p class="sub">${L(`O filtro ${name} ainda não tem ajustes para levar.`, `The ${name} filter has no changes to move yet.`)}</p>`
+      : `<p>${L(`Levar os <b>${n} ajustes</b> de <b>${name}</b> para:`, `Move the <b>${n} changes</b> from <b>${name}</b> to:`)}</p>
+<div class="fprow"><select id="fpto" aria-label="${esc(L("Filtro de destino", "Target filter"))}">${others.map(opt).join("")}</select><select id="fpmode" aria-label="${esc(L("Como levar", "How to move"))}"><option value="merge">${L("Por cima dos ajustes dele", "On top of its changes")}</option><option value="replace">${L("Substituir tudo", "Replace everything")}</option></select><button data-fa="push" class="fpgo">${L("Levar e salvar", "Move and save")}</button><button data-fa="panelclose">${L("Cancelar", "Cancel")}</button></div>
+<p class="sub">${L(`"Por cima" junta com os ajustes que o outro filtro já tem (no mesmo item vale o seu). "Substituir tudo" apaga os ajustes antigos dele. O app grava o arquivo "Chacal - …" do outro filtro na hora.`, `"On top" merges with the changes the other filter already has (on the same item, yours win). "Replace everything" deletes its old changes. The app writes the other filter's "Chacal - …" file right away.`)}</p>`;
+  const from = others.filter((f) => f.count);
+  const pull = from.length
+    ? `<div class="fprow fpsep"><label for="fcf">${L("Ou copiar ajustes de", "Or copy changes from")}</label><select id="fcf">${from.map(opt).join("")}</select><button data-fa="copyfrom">${L("Copiar para este", "Copy to this one")}</button></div>`
+    : "";
+  box.innerHTML = push + pull;
+}
+
+async function fPush() {
+  const to = $("#fpto").value, mode = $("#fpmode").value;
+  const target = F.list.find((f) => f.id === to);
+  if (!target) return;
+  if (mode === "replace" && target.count && !confirm(L(`Apagar os ${target.count} ajustes que o ${target.name} já tem e colocar os deste filtro no lugar?`, `Delete the ${target.count} changes ${target.name} already has and put this filter's changes in their place?`))) return;
+  try {
+    const r = await window.wiki.filterPush(to, F.ov, mode);
+    target.count = r.total;
+    fPanel = false;
+    F.msg = [
+      `Levei ${r.sent} ajustes para ${r.name} (agora com ${r.total}). Gravado: ${r.file}.${r.fresh ? " Arquivo novo: no jogo, abra a lista de filtros uma vez para ele aparecer." : ""}`,
+      `Moved ${r.sent} changes to ${r.name} (now ${r.total}). Saved: ${r.file}.${r.fresh ? " New file: in game, open the filter list once so it shows up." : ""}`,
+    ];
+  } catch (e) {
+    F.msg = [e.message, e.message];
+  }
+  drawFPanel();
+  drawFTop();
+}
+
 function drawFTop() {
+  drawFPanel();
   $("#fbase").innerHTML = F.list.length
     ? F.list.map((f) => `<option value="${esc(f.id)}"${f.id === F.base ? " selected" : ""}>${esc(f.name)} · ${f.online ? L("filtro online", "online filter") : L("arquivo local", "local file")}</option>`).join("")
     : `<option>${L("Nenhum filtro na pasta do jogo", "No filter in the game folder")}</option>`;
@@ -160,14 +209,8 @@ function drawFList() {
     })
     .join("");
   const head = `${list.length.toLocaleString(LOCALE())} ${list.length === 1 ? L("item", "item") : L("itens", "items")}`;
-  // Em "Meus ajustes": copiar os ajustes de outro filtro para este
-  const others = F.list.filter((f) => f.id !== F.base && f.count);
-  const copyRow =
-    F.cat === "mine" && others.length
-      ? `<div class="fcf"><label for="fcf">${L("Copiar ajustes de", "Copy changes from")}</label><select id="fcf">${others.map((f) => `<option value="${esc(f.id)}">${esc(f.name)} (${f.count})</option>`).join("")}</select><button data-fa="copyfrom">${L("Copiar", "Copy")}</button></div>`
-      : "";
   box.innerHTML =
-    `<div class="fbusca"><input id="fq" type="search" placeholder="${L("Buscar item (português ou inglês)…", "Search item (English or Portuguese)…")}" aria-label="${L("Buscar item", "Search item")}" autocomplete="off" spellcheck="false" value="${esc(F.q)}"></div>${copyRow}<div class="n">${head}</div>` +
+    `<div class="fbusca"><input id="fq" type="search" placeholder="${L("Buscar item (português ou inglês)…", "Search item (English or Portuguese)…")}" aria-label="${L("Buscar item", "Search item")}" autocomplete="off" spellcheck="false" value="${esc(F.q)}"></div><div class="n">${head}</div>` +
     (rows || `<p class="tp vazio">${F.cat === "mine" ? L("Você ainda não ajustou nenhum item neste filtro.", "You have not changed any item in this filter yet.") : L("Nada encontrado.", "Nothing found.")}</p>`) +
     (list.length > FMAX ? `<div class="n">${L("Digite para filtrar a lista", "Type to narrow the list")}</div>` : "");
   for (const el of box.querySelectorAll(".ftier")) {
@@ -444,7 +487,7 @@ async function openFilter() {
         F.msg = n
           ? [`Mesmo filtro do jogo: ${nm} (${n} ajustes deste filtro).`, `Same filter as the game: ${nm} (${n} changes in this filter).`]
           : other
-            ? [`Mesmo filtro do jogo: ${nm}. Ainda sem ajustes: em Meus ajustes dá para copiar de outro filtro.`, `Same filter as the game: ${nm}. No changes yet: in My changes you can copy from another filter.`]
+            ? [`Mesmo filtro do jogo: ${nm}. Ainda sem ajustes: em "Levar ajustes para…" dá para copiar de outro filtro.`, `Same filter as the game: ${nm}. No changes yet: in "Move changes to…" you can copy from another filter.`]
             : [`Mesmo filtro do jogo: ${nm}.`, `Same filter as the game: ${nm}.`];
         drawFTop();
       }
@@ -505,10 +548,23 @@ $("#flist").addEventListener("click", (ev) => {
     return drawFEd();
   }
   if (ev.target.closest("[data-fa=retry]")) openFilter();
-  if (ev.target.closest("[data-fa=copyfrom]")) fCopyFrom($("#fcf").value);
 });
 $("#fbase").addEventListener("change", (ev) => loadFilter(ev.target.value));
 $("#fsave").addEventListener("click", saveFilter);
+$("#fmove").addEventListener("click", () => {
+  fPanel = !fPanel;
+  drawFPanel();
+});
+$("#fpanel").addEventListener("click", (ev) => {
+  if (ev.target.closest("[data-fa=push]")) fPush();
+  else if (ev.target.closest("[data-fa=panelclose]")) {
+    fPanel = false;
+    drawFPanel();
+  } else if (ev.target.closest("[data-fa=copyfrom]")) {
+    fPanel = false;
+    fCopyFrom($("#fcf").value);
+  }
+});
 $("#ffolder").addEventListener("click", () => window.wiki.filterFolder().catch(() => {}));
 
 const fRedraw = () => {

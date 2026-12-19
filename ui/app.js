@@ -395,6 +395,8 @@ function setLang(l) {
   drawPrice();
   drawEco();
   drawFilter();
+  drawSaved();
+  $("#mkmsg").textContent = "";
   window.wiki.info().then(showInfo).catch(() => {});
   if (updatedAt) $("#lista").textContent = L("Lista de ", "List from ") + date(updatedAt);
   drawNewVersion();

@@ -139,3 +139,13 @@
 .fbtools span{color:var(--mut);font-size:13px;margin-left:6px}
 .fbtools input{width:78px;height:26px;padding:0 6px}
 .flv{flex:none;min-width:44px;font:12.5px FontinSC,serif;color:#c9a27a;font-variant-numeric:tabular-nums}
+
+/* Painel "Levar ajustes para…" */
+.fpanel{margin:0 10px 6px;padding:10px 12px;border:1px solid #ff7a1a;border-radius:8px;background:#140c07;font-size:14px;color:#e6ded4}
+.fpanel p{margin:0 0 8px}.fpanel .sub{margin:8px 0 0}
+.fprow{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.fprow select{min-width:140px;height:30px;border:1px solid #3a2a1f;background:#0b0705;color:#ece4da;font:14px Fontin}
+.fprow button{height:30px;padding:0 12px;font-size:14px}
+.fpgo{border-color:#ff7a1a!important;color:#ffb070!important}
+.fpsep{margin-top:10px;padding-top:10px;border-top:1px solid #3a2a1f}
+#fmove.on{border-color:#ff7a1a;color:#ffb070}

@@ -100,7 +100,7 @@ ${sparkSvg(l.spark)}
 const COINNAME = { divine: "Divine", exalted: "Exalted", chaos: "Chaos" };
 function exchangeBox(d) {
   const head = `<h3>${L("Troca de moedas", "Currency exchange")} <span>${L("trade oficial · Instant Buyout", "official trade · Instant Buyout")} · ${esc(ago(d.savedAt))}</span></h3>`;
-  const actions = `<div class="pact">${d.url ? `<button data-link="${esc(d.url)}">${L("Abrir no site do trade", "Open on the trade site")}</button>` : ""}<button data-pa="refresh">${L("Atualizar preço", "Refresh price")}</button></div>`;
+  const actions = `<div class="pact">${d.url ? `<button data-pa="market" title="${esc(L("Abre a aba Mercado com esta mesma busca, para ajustar os filtros no site do trade", "Opens the Market tab with this same search, to adjust the filters on the trade site"))}">${L("Abrir no Mercado", "Open in Market")}</button>` : ""}${d.url ? `<button data-link="${esc(d.url)}">${L("Abrir no site do trade", "Open on the trade site")}</button>` : ""}<button data-pa="refresh">${L("Atualizar preço", "Refresh price")}</button></div>`;
   if (!d.offers.length || d.price === null) {
     return `<div class="pbox">${head}<div class="pin">${notice(L("Ninguém está vendendo este item com Instant Buyout agora.", "Nobody is selling this item with Instant Buyout right now."))}</div>${actions}</div>`;
   }
@@ -300,7 +300,7 @@ function tradeHtml() {
   const ch = d.choice || {};
   const left = `<div class="pbox">${head}<div class="pin tpin">${tradeFilters(d)}
 ${T.error ? notice(esc(T.error)) : ""}</div>
-<div class="pact"><button data-ta="search"${T.loading ? " disabled" : ""}>${T.loading ? L("Buscando…", "Searching…") : L("Buscar de novo", "Search again")}</button>${d.plan.unique ? "" : `<button data-pa="mods">${L("Ver os mods deste item", "See this item's mods")}</button>`}</div></div>`;
+<div class="pact"><button data-ta="search"${T.loading ? " disabled" : ""}>${T.loading ? L("Buscando…", "Searching…") : L("Buscar de novo", "Search again")}</button>${d.plan.unique ? "" : `<button data-pa="mods">${L("Ver os mods deste item", "See this item's mods")}</button>`}${d.url && !T.loading ? `<button data-pa="market" title="${esc(L("Abre a aba Mercado com esta mesma busca, para ajustar os filtros no site do trade", "Opens the Market tab with this same search, to adjust the filters on the trade site"))}">${L("Abrir no Mercado", "Open in Market")}</button>` : ""}</div></div>`;
   return left + resultsHtml(d);
 }
 
@@ -414,6 +414,24 @@ function readChoice() {
     openSuffix: chk("#topens"),
     sameBase: chk("#tbase"),
   };
+}
+
+// Leva a busca para a aba Mercado. Equipamento: busca antes com o que esta marcado na tela agora.
+async function openInMarket() {
+  if (P.data && P.data.status === "trade" && T.data && !T.loading) {
+    T.choice = readChoice();
+    await loadTrade(T.choice);
+  }
+  const url = P.data && P.data.status === "exchange" ? P.data.url : T.data && T.data.url;
+  if (!url) return;
+  // Nome sugerido se a busca for salva no Market
+  MS.hint = P.item ? [P.item.name, P.item.base !== P.item.name ? P.item.base : ""].filter(Boolean).join(" · ").slice(0, 60) : "";
+  setTab("market");
+  try {
+    drawMk(await window.wiki.market("go", url));
+  } catch (e) {
+    $("#mkmsg").textContent = e.message;
+  }
 }
 
 async function loadTrade(choice) {
@@ -534,6 +552,7 @@ document.addEventListener("click", (ev) => {
     loadPrice(true);
   }
   else if (a === "mods" && P.raw) receiveItem({ ...P.raw, to: "mods", note: "" });
+  else if (a === "market") openInMarket();
   else if (a === "eco" && P.data && P.data.line) ecoOpen(P.data.type, P.data.line.name);
 });
 // Ao abrir a aba pela primeira vez, busca as ligas; com item lido e sem preco, busca o preco

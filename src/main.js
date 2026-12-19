@@ -589,6 +589,15 @@ async function marketDo(action, arg) {
     v.setVisible(true);
     return marketState();
   }
+  // Price Check -> Mercado: abre a mesma busca do trade no site dentro do app
+  if (action === "go") {
+    if (typeof arg !== "string" || !TRADE_PAGE.test(arg)) throw new Error("Link não permitido.");
+    const u = new URL(arg);
+    u.hostname = new URL(marketSite()).hostname;
+    const v = await marketView();
+    await v.webContents.loadURL(u.toString()).catch(() => {});
+    return marketState();
+  }
   if (!market) return marketState();
   const wc = market.webContents;
   if (action === "back" && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
@@ -603,6 +612,70 @@ async function marketDo(action, arg) {
     if (isPoe(wc.getURL())) await shell.openExternal(wc.getURL());
   }
   return marketState();
+}
+
+// ---------- Buscas salvas do Market ----------
+const SEARCHES_MAX = 100;
+const searchesFile = () => path.join(app.getPath("userData"), "buscas.json");
+// Guarda sempre no endereco www (o Market troca para br. quando o app esta em portugues)
+const wwwUrl = (u) => {
+  const x = new URL(u);
+  x.hostname = "www.pathofexile.com";
+  return x.toString();
+};
+function searchList() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(searchesFile(), "utf8"));
+    return (Array.isArray(raw) ? raw : [])
+      .filter((s) => s && typeof s.name === "string" && typeof s.url === "string" && TRADE_PAGE.test(s.url))
+      .map((s) => ({ name: s.name.trim().slice(0, 60) || "?", url: s.url, at: Number.isFinite(s.at) ? s.at : 0 }))
+      .slice(0, SEARCHES_MAX);
+  } catch {
+    return [];
+  }
+}
+function writeSearches(list) {
+  fs.writeFileSync(searchesFile() + ".tmp", JSON.stringify(list));
+  fs.renameSync(searchesFile() + ".tmp", searchesFile());
+  return list;
+}
+// Nome sugerido: o item escrito na busca do site (so le a pagina, nao mexe nela)
+async function searchName() {
+  if (!market) return "";
+  try {
+    const v = await market.webContents.executeJavaScript(
+      `(()=>{for(const s of [".search-select .multiselect__single",".search-bar .multiselect__single",".multiselect__single","input.multiselect__input"]){const e=document.querySelector(s);const t=e&&(e.value||e.textContent||"").trim();if(t&&!/^(search items|buscar itens|pesquisar itens)/i.test(t))return t}return ""})()`,
+      true,
+    );
+    return String(v || "").replace(/\s+/g, " ").trim().slice(0, 60);
+  } catch {
+    return "";
+  }
+}
+async function searchesDo(action, arg) {
+  let list = searchList();
+  const cur = market ? market.webContents.getURL() : "";
+  const current = TRADE_PAGE.test(cur) ? wwwUrl(cur) : "";
+  if (action === "suggest") {
+    if (!current) throw new Error("Faça uma busca no site antes de salvar.");
+    const had = list.find((s) => s.url === current);
+    return { name: had ? had.name : await searchName(), saved: !!had };
+  }
+  if (action === "save") {
+    if (!current) throw new Error("Faça uma busca no site antes de salvar.");
+    const name = String(arg || "").replace(/\s+/g, " ").trim().slice(0, 60);
+    if (!name) throw new Error("Dê um nome para a busca.");
+    const had = list.find((s) => s.url === current);
+    if (had) had.name = name;
+    else {
+      if (list.length >= SEARCHES_MAX) throw new Error("Limite de 100 buscas salvas: remova alguma antes.");
+      list.unshift({ name, url: current, at: Date.now() });
+    }
+    writeSearches(list);
+  } else if (action === "remove") {
+    list = writeSearches(list.filter((s) => s.url !== arg));
+  }
+  return { list, current };
 }
 
 // Abre a pagina oficial de login; fecha sozinha quando a conta aparece na pagina
@@ -777,6 +850,7 @@ handle("account", () => accountInfo());
 handle("login", () => login());
 handle("logout", () => logout());
 handle("market", (action, arg) => marketDo(String(action), arg));
+handle("searches", (action, arg) => searchesDo(String(action), arg));
 handle("travel", async (token, cont) => {
   try {
     return await trade.travel(token, cont);
@@ -977,6 +1051,29 @@ function classEn(cls) {
   return e ? e[0].replace(/_/g, " ") : "";
 }
 
+// Leva os ajustes do filtro aberto para outro filtro e ja grava o "Chacal - <outro>.filter".
+// mode "merge": por cima dos ajustes que o outro ja tinha; "replace": substitui tudo.
+function filterPush(toId, raw, mode) {
+  if (!filterBase) throw new Error("Escolha um filtro base primeiro.");
+  if (toId === filterBase.id) throw new Error("Escolha outro filtro.");
+  const info = filterList().find((f) => f.id === toId);
+  if (!info) throw new Error("Filtro não encontrado na pasta do jogo.");
+  const text = fs.readFileSync(filterPath(toId), "utf8");
+  const model = lootfilter.buildModel(lootfilter.parseFilter(text), gearBases());
+  if (!model.items.size) throw new Error("Esse filtro não tem itens que o app saiba ajustar.");
+  const st = filterState();
+  const mine = lootfilter.cleanOverrides(raw);
+  const all = mode === "replace" ? mine : { ...(st.byBase[toId] || {}), ...mine };
+  const out = lootfilter.makeFilter(text, model, lootfilter.cleanOverrides(all, model));
+  const file = path.join(poeDir(), outName(info.name));
+  const fresh = !fs.existsSync(file);
+  fs.writeFileSync(file + ".tmp", out.text, "utf8");
+  fs.renameSync(file + ".tmp", file);
+  st.byBase[toId] = all;
+  writeFilterState({ base: st.base, byBase: st.byBase });
+  return { file: path.basename(file), name: info.name, sent: Object.keys(mine).length, total: Object.keys(all).length, fresh };
+}
+
 async function filterSave(raw, reload) {
   if (!filterBase) throw new Error("Escolha um filtro base primeiro.");
   // A tela manda todos os ajustes (valem para qualquer base); no arquivo entram os que existem nesta base
@@ -1056,6 +1153,7 @@ handle("filterOverrides", (id) => {
 });
 handle("filterLoad", (id) => filterLoad(String(id)));
 handle("filterSave", (overrides, reload) => filterSave(overrides, reload === true));
+handle("filterPush", (toId, overrides, mode) => filterPush(String(toId), overrides, mode === "replace" ? "replace" : "merge"));
 handle("filterCopy", (on) => {
   settings.filterCopy = on === true;
   saveSettings();

@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld("wiki", {
   logout: () => call("logout"),
   travel: (token, cont) => call("travel", token, cont),
   market: (action, arg) => call("market", action, arg),
+  searches: (action, arg) => call("searches", action, arg),
   onAccount: (fn) => {
     ipcRenderer.on("account", () => fn());
   },
@@ -38,6 +39,7 @@ contextBridge.exposeInMainWorld("wiki", {
   filterSave: (overrides, reload) => call("filterSave", overrides, reload),
   filterCopy: (on) => call("filterCopy", on),
   filterOverrides: (id) => call("filterOverrides", id),
+  filterPush: (toId, overrides, mode) => call("filterPush", toId, overrides, mode),
   onFilterItem: (fn) => {
     ipcRenderer.on("filterItem", (_e, r) => fn(r));
   },

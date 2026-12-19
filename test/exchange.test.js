@@ -57,3 +57,40 @@ test("arma: DPS total, fisico e elemental; base Exceptional com encaixes", () =>
   const q = buildQuery(plan, planDefaults(plan)).query;
   assert.deepStrictEqual(q.filters.equipment_filters.filters.rune_sockets, { min: 3 });
 });
+
+test("mod repetido no trade: a busca aceita qualquer versao (grupo count)", () => {
+  const { indexStats, findStat, buildQuery } = require("../src/trade");
+  const raw = { result: [{ entries: [
+    { id: "explicit.stat_1", text: "#% more Spell Damage", type: "explicit" },
+    { id: "explicit.stat_2", text: "#% more Spell Damage", type: "explicit" },
+    { id: "explicit.stat_3", text: "Recover #% of maximum Mana on Kill", type: "explicit" },
+    { id: "explicit.stat_4", text: "Recover #% of maximum Mana on Kill (Jewel)", type: "explicit" },
+    { id: "explicit.stat_5", text: "+# to Armour", type: "explicit" },
+    { id: "explicit.stat_6", text: "+# to Armour (Local)", type: "explicit" },
+  ] }] };
+  const idx = indexStats(raw);
+  assert.deepStrictEqual(findStat(idx, "30% more Spell Damage", ["explicit"]).ids, ["explicit.stat_1", "explicit.stat_2"]);
+  assert.deepStrictEqual(findStat(idx, "Recover 2% of maximum Mana on Kill", ["explicit"]).ids, ["explicit.stat_3", "explicit.stat_4"]);
+  assert.deepStrictEqual(findStat(idx, "+50 to Armour", ["explicit"]).ids, ["explicit.stat_5"]); // (local) e outro mod
+  const plan = { rarity: "rare", defs: [], mods: [
+    { id: "explicit.stat_1", ids: ["explicit.stat_1", "explicit.stat_2"], value: 30 },
+    { id: "explicit.stat_5", value: 50 },
+  ] };
+  const q = buildQuery(plan, { rarity: "any", mods: [{ on: true, min: 27 }, { on: true, min: 45 }] }).query;
+  assert.deepStrictEqual(q.stats, [
+    { type: "and", filters: [{ id: "explicit.stat_5", value: { min: 45 }, disabled: false }] },
+    { type: "count", value: { min: 1 }, filters: [
+      { id: "explicit.stat_1", value: { min: 27 }, disabled: false },
+      { id: "explicit.stat_2", value: { min: 27 }, disabled: false },
+    ] },
+  ]);
+});
+
+test("nivel de skill: o minimo marcado e o valor exato do item", () => {
+  const { defaultFilter } = require("../src/trade");
+  assert.deepStrictEqual(defaultFilter({ text: "+3 to Level of all Spell Skills", value: 3 }), { min: 3 });
+  assert.deepStrictEqual(defaultFilter({ text: "+2 to Level of all Melee Skills", value: 2 }), { min: 2 });
+  assert.deepStrictEqual(defaultFilter({ text: "+4 ao nível de todas as habilidades de magia", value: 4 }), { min: 4 });
+  assert.deepStrictEqual(defaultFilter({ text: "+1 to Level of all Tornado Shot Skills", value: 1 }), { min: 1 });
+  assert.deepStrictEqual(defaultFilter({ text: "+100 to maximum Life", value: 100 }), { min: 90 }); // o resto continua 90%
+});

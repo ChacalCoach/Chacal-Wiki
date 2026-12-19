@@ -76,3 +76,10 @@ dialog{background:linear-gradient(160deg,#f2821e,#7a3410 50%,#f2821e);box-shadow
 /* Aviso de versao nova no rodape */
 footer #novaver{border-color:#ff7a1a;color:#ffb070;box-shadow:0 0 6px #ff6a1a70}
 footer #novaver:hover{background:#2a1608}
+
+/* Buscas salvas do Market */
+#mksaved{max-width:220px;height:30px;border:1px solid #3b2d23;background:#0b0705;color:#ece4da;font:14px Fontin;border-radius:4px}
+.mksd label{display:flex;flex-direction:column;gap:6px;text-align:left}
+.mksd input{height:34px;padding:0 10px;border:1px solid #3b2d23;background:#0b0705;color:#ece4da;font:15px Fontin;border-radius:4px}
+#mksderr{color:#e89a8a;min-height:1em}
+#mkmsg.ok{color:#8fd19e}

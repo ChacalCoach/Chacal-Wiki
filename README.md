@@ -26,9 +26,11 @@ Feito por Chacal ([youtube.com/@Chacal-OP](https://youtube.com/@Chacal-OP) · [t
   - equipamentos: busca no site oficial de trade (Instant Buyout), com os mods do item;
   - armas: filtros de DPS total, físico e elemental;
   - bases Exceptional: a busca já filtra pela quantidade de encaixes;
+  - mods de nível de skill (+3 em todas as magias etc.) já vêm com o valor exato;
+  - botão "Abrir no Mercado": leva a mesma busca para a aba Mercado do app;
   - os mínimos têm uma barra de arrastar;
   - para ver outro item, é só pôr o mouse nele no jogo e apertar o atalho de novo.
-- **Mercado:** o site oficial de trade dentro do app.
+- **Mercado:** o site oficial de trade dentro do app. "Salvar busca" guarda a busca aberta (mods e filtros) numa lista para abrir depois; "Remover" apaga.
 - **Versão nova:** quando sair uma versão nova, aparece "Nova versão" no rodapé; o clique abre a página de download.
 - **Filtro:** escolha o seu filtro (o online do FilterBlade ou um .filter da pasta do jogo) e mude como cada item aparece no chão.
   - O que dá para mudar: mostrar ou esconder, tier, cores, tamanho, feixe de luz, ícone no minimapa e som.
@@ -36,6 +38,7 @@ Feito por Chacal ([youtube.com/@Chacal-OP](https://youtube.com/@Chacal-OP) · [t
     - equipamentos normais, mágicos e raros, por tipo e base por base;
     - waystones, por tier;
     - bases de armadura separadas pela defesa (AR, EV, ES e as misturas), em ordem de nível.
+  - "Levar ajustes para…" leva os seus ajustes para outro filtro (ou copia de outro filtro para este).
   - "Salvar no jogo" grava um filtro novo, `Chacal - <nome>.filter`. O filtro original não é alterado.
 
 O app não lê a memória do jogo. Ele só faz duas coisas no jogo:
@@ -61,6 +64,20 @@ Instale o Node.js e rode estes comandos nesta pasta:
    - **F4** = Price Check
 
    Change shortcuts, language and league in the gear ⚙.
+
+### What the app does
+- **Wiki:** search PoE2DB (gems, uniques, currency, monsters, areas...).
+- **Mods:** prefixes and suffixes of the item, with tiers.
+- **Economy:** poe.ninja price tables.
+- **Price Check:**
+  - currency, fragments, runes, soul cores, essences, omens and uncut gems: Faustus price (in-game currency exchange), from poe.ninja;
+  - gear: official trade site search (Instant Buyout) with the item's mods;
+  - weapons: Total, Physical and Elemental DPS filters; Exceptional bases filter by number of sockets;
+  - skill level mods (+3 to all Spell Skills etc.) come with the exact value;
+  - "Open in Market" button: takes the same search to the app's Market tab.
+- **Market:** the official trade site inside the app. "Save search" keeps the open search in a list to open later; "Remove" deletes it.
+- **New version:** when a new version is out, "New version" shows in the footer.
+- **Filter:** pick your filter and change how each item shows on the ground. "Move changes to…" takes your changes to another filter. "Save to game" writes a new `Chacal - <name>.filter`; the original filter is not changed.
 
 The app does not read game memory. It does two things in the game:
 - it copies the item under the mouse (Ctrl + Alt + C) when you press a shortcut;

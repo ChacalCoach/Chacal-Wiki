@@ -1,7 +1,7 @@
 {
   "name": "chacal-wiki",
   "productName": "Chacal Wiki",
-  "version": "0.9.16",
+  "version": "0.9.19",
   "description": "Wiki, mods, economia e price check de Path of Exile 2 em overlay",
   "author": "Chacal",
   "private": true,
