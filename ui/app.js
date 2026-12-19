@@ -402,22 +402,77 @@ function setLang(l) {
   drawNewVersion();
 }
 
-// Aviso de versao nova no rodape: abre a pagina de download no GitHub
+// Aviso de versao nova no rodape. O clique abre a janela que atualiza o app (ou, se esta copia
+// nao consegue se atualizar, leva para a pagina de download no GitHub).
 let newVersion = null;
+let canUpdate = false;
+// fase: "" (parado), "preparing", "downloading", "extracting", "restarting" ou "error"
+let upd = { phase: "", percent: 0, error: "" };
+const updRunning = () => ["preparing", "downloading", "extracting", "restarting"].includes(upd.phase);
+function updStatus() {
+  return {
+    preparing: L("Preparando…", "Preparing…"),
+    downloading: L(`Baixando… ${upd.percent}%`, `Downloading… ${upd.percent}%`),
+    extracting: L("Conferindo e descompactando…", "Checking and unpacking…"),
+    restarting: L("Reiniciando o app…", "Restarting the app…"),
+    error: upd.error,
+  }[upd.phase] || "";
+}
 function drawNewVersion() {
   const b = $("#novaver");
   b.hidden = !newVersion;
   if (!newVersion) return;
-  b.textContent = L(`Nova versão ${newVersion}`, `New version ${newVersion}`);
-  b.title = L("Abre a página de download no GitHub. O app não se atualiza sozinho: baixe o zip novo e extraia.", "Opens the download page on GitHub. The app does not update itself: download the new zip and extract it.");
+  b.textContent = updRunning() ? updStatus() : L(`Nova versão ${newVersion}`, `New version ${newVersion}`);
+  b.title = canUpdate
+    ? L("Atualiza o app: baixa a versão nova, troca os arquivos e abre de novo.", "Updates the app: downloads the new version, replaces the files and opens it again.")
+    : L("Abre a página de download no GitHub.", "Opens the download page on GitHub.");
+  drawUpdate();
 }
+function drawUpdate() {
+  const running = updRunning();
+  const failed = upd.phase === "error";
+  $("#updt").textContent = L(`Nova versão ${newVersion || ""}`, `New version ${newVersion || ""}`);
+  $("#updmsg").textContent = canUpdate
+    ? L("O app baixa a versão nova, confere o arquivo, troca os arquivos e abre de novo. Suas configurações e buscas salvas ficam como estão.", "The app downloads the new version, checks the file, replaces its files and opens again. Your settings and saved searches stay as they are.")
+    : L("Esta cópia do app não consegue se atualizar sozinha. Baixe o zip novo no GitHub e extraia numa pasta.", "This copy of the app cannot update itself. Download the new zip from GitHub and extract it into a folder.");
+  $("#updbar").hidden = upd.phase !== "downloading";
+  $("#updbar").value = upd.percent;
+  $("#updstat").textContent = updStatus();
+  $("#updstat").classList.toggle("erro", failed);
+  $("#updgo").hidden = !canUpdate || running;
+  $("#updgo").textContent = failed ? L("Tentar de novo", "Try again") : L("Atualizar agora", "Update now");
+  $("#updsite").textContent = canUpdate ? L("Ver novidades", "What's new") : L("Abrir a página de download", "Open the download page");
+  $("#updno").textContent = running ? L("Fechar", "Close") : L("Agora não", "Not now");
+}
+$("#novaver").addEventListener("click", () => {
+  drawUpdate();
+  $("#upd").showModal();
+});
+$("#updsite").addEventListener("click", () => window.wiki.open("releases").catch(() => {}));
+$("#updgo").addEventListener("click", async () => {
+  upd = { phase: "preparing", percent: 0, error: "" };
+  drawNewVersion();
+  try {
+    await window.wiki.updateStart();
+  } catch (e) {
+    upd = { phase: "error", percent: 0, error: e.message };
+    drawNewVersion();
+  }
+});
+window.wiki.onUpdate((p) => {
+  upd = { phase: p.phase, percent: p.percent || 0, error: p.error || "" };
+  drawNewVersion();
+});
+window.wiki.canUpdate().then((v) => {
+  canUpdate = v === true;
+  drawNewVersion();
+}).catch(() => {});
 function checkNewVersion() {
   window.wiki.newVersion().then((v) => {
     newVersion = v;
     drawNewVersion();
   }).catch(() => {});
 }
-$("#novaver").addEventListener("click", () => window.wiki.open("releases").catch(() => {}));
 checkNewVersion();
 
 async function loadIndex() {

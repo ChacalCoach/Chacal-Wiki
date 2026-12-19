@@ -76,6 +76,12 @@ dialog{background:linear-gradient(160deg,#f2821e,#7a3410 50%,#f2821e);box-shadow
 /* Aviso de versao nova no rodape */
 footer #novaver{border-color:#ff7a1a;color:#ffb070;box-shadow:0 0 6px #ff6a1a70}
 footer #novaver:hover{background:#2a1608}
+/* Janela de atualizacao */
+#updbar{width:100%;height:14px;margin:0 0 10px;accent-color:#ff7a1a}
+#updbar[hidden]{display:none}
+#updstat{min-height:1.2em;margin-bottom:0}
+#updstat.erro{color:#e89a8a}
+#upd .dfim{flex-wrap:wrap}
 
 /* Buscas salvas do Market */
 #mksaved{max-width:220px;height:30px;border:1px solid #3b2d23;background:#0b0705;color:#ece4da;font:14px Fontin;border-radius:4px}

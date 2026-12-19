@@ -31,7 +31,7 @@ Feito por Chacal ([youtube.com/@Chacal-OP](https://youtube.com/@Chacal-OP) · [t
   - os mínimos têm uma barra de arrastar;
   - para ver outro item, é só pôr o mouse nele no jogo e apertar o atalho de novo.
 - **Mercado:** o site oficial de trade dentro do app. "Salvar busca" guarda a busca aberta (mods e filtros) numa lista para abrir depois; "Remover" apaga.
-- **Versão nova:** quando sair uma versão nova, aparece "Nova versão" no rodapé; o clique abre a página de download.
+- **Versão nova:** quando sair uma versão nova, aparece "Nova versão" no rodapé. Clique e depois em "Atualizar agora": o app baixa o zip novo do GitHub, confere o arquivo (SHA-256), troca os arquivos e abre de novo. Suas configurações ficam em `%APPDATA%\Chacal Wiki` e não mudam. Se o app estiver numa pasta onde o Windows não deixa gravar, a janela só leva para a página de download.
 - **Filtro:** escolha o seu filtro (o online do FilterBlade ou um .filter da pasta do jogo) e mude como cada item aparece no chão.
   - O que dá para mudar: mostrar ou esconder, tier, cores, tamanho, feixe de luz, ícone no minimapa e som.
   - Também ajusta:
@@ -76,7 +76,7 @@ Instale o Node.js e rode estes comandos nesta pasta:
   - skill level mods (+3 to all Spell Skills etc.) come with the exact value;
   - "Open in Market" button: takes the same search to the app's Market tab.
 - **Market:** the official trade site inside the app. "Save search" keeps the open search in a list to open later; "Remove" deletes it.
-- **New version:** when a new version is out, "New version" shows in the footer.
+- **New version:** when a new version is out, "New version" shows in the footer. Click it, then "Update now": the app downloads the new zip from GitHub, checks the file (SHA-256), replaces its files and opens again. Your settings stay in `%APPDATA%\Chacal Wiki` and are not changed. If the app sits in a folder Windows will not let it write to, the window only opens the download page.
 - **Filter:** pick your filter and change how each item shows on the ground. "Move changes to…" takes your changes to another filter. "Save to game" writes a new `Chacal - <name>.filter`; the original filter is not changed.
 
 The app does not read game memory. It does two things in the game:

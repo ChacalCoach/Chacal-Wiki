@@ -59,6 +59,19 @@ const FIXED = {
   "Anúncio sem viagem ao hideout.": "This listing has no hideout travel.",
   "Entre na conta do Path of Exile pela engrenagem para ir ao hideout.": "Sign in to your Path of Exile account in the settings (gear) to travel to hideouts.",
   "O site não aceitou o seu login. Entre na conta de novo pela engrenagem.": "The site did not accept your sign-in. Sign in again in the settings (gear).",
+  "A atualização já está em andamento.": "The update is already running.",
+  "Versão inválida.": "Invalid version.",
+  "Este app não consegue se atualizar sozinho. Baixe o zip novo.": "This app cannot update itself. Download the new zip.",
+  "Você já está na versão mais nova.": "You already have the newest version.",
+  "Não consegui falar com o GitHub.": "Could not reach GitHub.",
+  "Não achei o zip desta versão no GitHub.": "Could not find this version's zip on GitHub.",
+  "O zip desta versão tem um tamanho estranho.": "This version's zip has an odd size.",
+  "O GitHub não deu o código de conferência do zip.": "GitHub did not give the zip's check code.",
+  "O arquivo baixado é maior do que o esperado.": "The downloaded file is bigger than expected.",
+  "O download parou. Tente de novo.": "The download stalled. Try again.",
+  "O arquivo baixado veio com defeito. Tente de novo.": "The downloaded file is damaged. Try again.",
+  "O arquivo baixado não parece ser o Chacal Wiki.": "The downloaded file does not look like Chacal Wiki.",
+  "Não consegui atualizar.": "Could not update.",
 };
 const KEY_EN = { "da Wiki": "Wiki", "dos Mods": "Mods", "do Price Check": "Price Check" };
 const RULES = [
