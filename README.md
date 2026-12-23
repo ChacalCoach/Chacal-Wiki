@@ -19,7 +19,7 @@ Feito por Chacal ([youtube.com/@Chacal-OP](https://youtube.com/@Chacal-OP) · [t
 
 ### O que o app faz
 - **Wiki:** busca no PoE2DB (gemas, únicos, moedas, monstros, áreas...).
-- **Mods:** prefixos e sufixos do item, com tiers e o que já está no item.
+- **Mods:** prefixos e sufixos do item, com tiers e o que já está no item. Inclui Marcas de Sangue, profanados, essências, corrompidos, runas e encaixes. As listas se atualizam sozinhas pelo PoE2DB.
 - **Economia:** tabelas de preço do poe.ninja.
 - **Price Check:**
   - moedas, fragmentos, runas, soul cores, essências, presságios e gemas brutas: preço do Faustus (troca de moedas do jogo), pelo poe.ninja;
@@ -67,7 +67,7 @@ Instale o Node.js e rode estes comandos nesta pasta:
 
 ### What the app does
 - **Wiki:** search PoE2DB (gems, uniques, currency, monsters, areas...).
-- **Mods:** prefixes and suffixes of the item, with tiers.
+- **Mods:** prefixes and suffixes of the item, with tiers and what the item already has. Includes Bloodmarks, desecrated, essences, corrupted, runes and sockets. The lists update by themselves from PoE2DB.
 - **Economy:** poe.ninja price tables.
 - **Price Check:**
   - currency, fragments, runes, soul cores, essences, omens and uncut gems: Faustus price (in-game currency exchange), from poe.ninja;

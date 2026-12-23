@@ -886,6 +886,10 @@ handle("tradeOpen", async (u) => {
   hide(false);
   return r.total;
 });
+handle("autoRefresh", async () => {
+  await ready;
+  return wiki.refreshIfOld();
+});
 handle("refresh", async () => {
   await wiki.refreshAll();
   return wiki.index;

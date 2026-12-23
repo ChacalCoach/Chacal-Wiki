@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld("wiki", {
     ipcRenderer.on("account", () => fn());
   },
   refresh: () => call("refresh"),
+  autoRefresh: () => call("autoRefresh"),
   info: () => call("info"),
   newVersion: () => call("newVersion"),
   setLang: (lang) => call("lang", lang),

@@ -419,6 +419,14 @@ function checkNewVersion() {
 }
 $("#novaver").addEventListener("click", () => window.wiki.open("releases").catch(() => {}));
 checkNewVersion();
+// Lista de busca velha (3 dias): o app busca a nova sozinho, sem travar a tela
+async function autoRefresh() {
+  const data = await window.wiki.autoRefresh().catch(() => null);
+  if (!data) return;
+  setIndex(data);
+  drawList();
+  loadModCats();
+}
 
 async function loadIndex() {
   try {
@@ -621,6 +629,7 @@ $("#abrepp").addEventListener("click", async () => {
 });
 
 window.wiki.onShown(() => {
+  autoRefresh();
   checkNewVersion();
   if (document.querySelector("dialog[open]")) return;
   const box = tab === "mods" ? $("#mq") : tab === "wiki" ? $("#q") : null;

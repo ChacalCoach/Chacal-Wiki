@@ -2,7 +2,7 @@
 // Mods de cada tipo de item (bloco ModsView das paginas do poe2db, so PoE2).
 const { parseHtml, toLines, tidy, numbers } = require("./text");
 
-const MODS_VERSION = 1;
+const MODS_VERSION = 2;
 
 // ---------- Tipos de item ----------
 
@@ -13,6 +13,9 @@ const ATTR = {
 const TWO = ["str", "dex", "int", "str_dex", "str_int", "dex_int"];
 const WAYSTONES = { low: "1–5", mid: "6–10", top: "11+" };
 
+// Cada tipo de escudo tem uma pagina propria no poe2db
+const SHIELD_PAGE = { str: "Tower_Shields", str_dex: "Targes", str_int: "Crest_Shields" };
+
 const plainIds = (ids) => ids.map((id) => ({ id, cls: id }));
 const byAttr = (cls, attrs) => attrs.map((attr) => ({ id: `${cls}_${attr}`, cls, attr }));
 const inClass = (cls, ids) => ids.map((id) => ({ id, cls }));
@@ -20,7 +23,7 @@ const inClass = (cls, ids) => ids.map((id) => ({ id, cls }));
 const GROUPS = [
   ["Armas de uma mão", plainIds(["Wands", "Sceptres", "Spears", "One_Hand_Maces", "One_Hand_Swords", "One_Hand_Axes", "Flails", "Daggers", "Claws"])],
   ["Armas de duas mãos", plainIds(["Bows", "Crossbows", "Staves", "Quarterstaves", "Two_Hand_Maces", "Two_Hand_Swords", "Two_Hand_Axes", "Talismans", "Traps"])],
-  ["Mão secundária", [...plainIds(["Quivers", "Foci", "Bucklers"]), ...byAttr("Shields", ["str", "str_dex", "str_int"])]],
+  ["Mão secundária", [...plainIds(["Quivers", "Foci", "Bucklers"]), ...byAttr("Shields", ["str", "str_dex", "str_int"]).map((c) => ({ ...c, page: SHIELD_PAGE[c.attr] }))]],
   ["Acessórios", plainIds(["Amulets", "Rings", "Belts"])],
   ["Elmos", byAttr("Helmets", TWO)],
   ["Peitorais", byAttr("Body_Armours", [...TWO, "str_dex_int"])],
@@ -51,6 +54,7 @@ function categoryList(entries) {
 const SECTIONS = {
   normal: "Normais",
   desecrated: "Profanados",
+  bloodmark: "Marcas de Sangue",
   essence: "Essência",
   perfect_essence: "Essência perfeita e ligas",
   corrupted: "Corrompidos",
@@ -67,6 +71,26 @@ const SECTIONS = {
   berserking: "Vorana's Carnage",
   socketable: "Runas e encaixes",
   bonded: "Mods vinculados",
+};
+
+// Listas do PoE1 que o site tambem cita (vazias no PoE2) e partes que nao sao listas de mods
+const NEVER = new Set(["shaper", "elder", "crusader", "redeemer", "hunter", "warlord", "delve", "incursion", "veiled", "master", "bestiary", "warbands", "sentinel",
+  "infamous", "haunted", "enchant", "graft_corrupted", "searing", "eater", "synthesis", "synthesis_corrupted", "scourgeup", "scourgedown", "misc", "opt", "gen", "config", "baseitem"]);
+
+// Junta as listas de encaixes (runas, soul cores, idolos...), que o site separa por tipo.
+// Lista nova que o app ainda nao conhece entra no fim, com o nome que o site da.
+function sectionLists(view) {
+  const lists = new Map(Object.keys(SECTIONS).map((k) => [k, Array.isArray(view[k]) ? view[k] : []]));
+  for (const [key, all] of Object.entries(view)) {
+    if (lists.has(key) || NEVER.has(key) || !Array.isArray(all) || !all.some((m) => m && m.str)) continue;
+    if (all.every((m) => m && m.type === "socketable")) lists.set("socketable", [...lists.get("socketable"), ...all]);
+    else if (/^[\w-]{1,40}$/.test(key)) lists.set(key, all);
+  }
+  return lists;
+}
+const listTitle = (view, key) => {
+  const c = view.config && view.config[key];
+  return text(c && c.title).join(" ").slice(0, 60) || key.replace(/_/g, " ");
 };
 
 // Recorta o objeto passado para "new ModsView({...})"
@@ -110,9 +134,10 @@ function readMods(html, id) {
   const jewel = (CATEGORIES.get(id) || {}).cls === "Jewels";
   if (!view || !Array.isArray(view.normal) || !view.normal.length) return null;
   const sections = {};
-  for (const key of Object.keys(SECTIONS)) {
+  const titles = {};
+  for (const [key, all] of sectionLists(view)) {
     const list = [];
-    const all = Array.isArray(view[key]) ? view[key] : [];
+    if (!SECTIONS[key]) titles[key] = listTitle(view, key);
     const seen = new Map();
     for (const m of all) {
       // O codigo do mod muda entre EN e PT. Os dados tecnicos e a ordem nao mudam;
@@ -122,7 +147,7 @@ function readMods(html, id) {
       seen.set(same, (seen.get(same) || 0) + 1);
       // O site repete os mods de joia em tabuas, reliquias e Traps
       if (!jewel && /^CorruptionUpgradeJewel/.test(String(m.Name || ""))) continue;
-      const lines = text(m.str);
+      const lines = text(m.str).map((l) => l.replace(/\u3164/g, "").trim()).filter(Boolean); // o PT traz um espaco invisivel
       const names = nameForms(m.Name);
       if (!lines.length || names.includes("TBD")) continue; // sem texto nao da para mostrar
       const gen = +m.ModGenerationTypeID;
@@ -134,20 +159,22 @@ function readMods(html, id) {
         level: +m.Level || 1,
         weight: +m.DropChance || 0,
         names: internal ? [] : names,
-        tags: (m.mod_no || []).flatMap((t) => text(t)),
+        tags: (m.mod_no || []).flatMap((t) => text(t)).filter((t) => !/^[a-z]+(_[a-z]+)+$/.test(t)), // sem codigos internos
         lines,
         removes: m.Removes === true,
       });
     }
     if (list.length) sections[key] = list;
   }
+  // Nomes das listas novas: fora da contagem de secoes
+  Object.defineProperty(sections, "titles", { value: titles });
   return sections;
 }
 
 // ---------- Texto comparavel ----------
 
 const VALUE = /\((-?\d+(?:\.\d+)?)–(-?\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?)/g;
-const shapeLine = (line) => line.toLowerCase().replace(VALUE, "#").replace(/[-+]#/g, "#").replace(/\s+/g, " ").trim();
+const shapeLine = (line) => line.toLowerCase().replace(/\u3164/g, "").replace(VALUE, "#").replace(/[-+]#/g, "#").replace(/\s+/g, " ").trim();
 const shape = (lines) => lines.map(shapeLine).join("|");
 // Intervalo de cada numero da linha: "(5–8)" -> [5, 8] e "3" -> [3, 3]
 const ranges = (line) =>
@@ -157,8 +184,10 @@ const ranges = (line) =>
 
 function mergeMods(us, pt) {
   const out = [];
-  for (const [key, title] of Object.entries(SECTIONS)) {
+  for (const key of new Set([...Object.keys(SECTIONS), ...Object.keys(us)])) {
     if (!us[key]) continue;
+    const en = (us.titles && us.titles[key]) || "";
+    const title = SECTIONS[key] || (pt && pt.titles && pt.titles[key]) || en || key;
     const inPt = new Map(((pt && pt[key]) || []).map((p) => [p.id, p]));
     const groups = new Map();
     for (const m of us[key]) {
@@ -172,7 +201,7 @@ function mergeMods(us, pt) {
     }
     const top = (t) => ranges(t.en.join(" ")).reduce((sum, r) => sum + r[0] + r[1], 0);
     for (const g of groups.values()) g.tiers.sort((a, b) => b.level - a.level || top(b) - top(a)); // T1 = melhor
-    out.push({ key, title, groups: [...groups.values()] });
+    out.push({ key, title, ...(en ? { en } : {}), groups: [...groups.values()] });
   }
   return out;
 }

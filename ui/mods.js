@@ -201,6 +201,22 @@ async function loadMods(id, force) {
   // Ja abre os mods que estao no item
   for (const f of (data && data.found) || []) if (f.at) M.open.add(f.at.section + f.at.group);
   drawMods();
+  if (data && data.stale) freshMods(id, ask);
+}
+
+// Lista salva ha mais de 1 dia: busca a nova por tras e troca sem fechar o que esta aberto
+async function freshMods(id, ask) {
+  const data = await window.wiki.mods(id, true, usesItem()).catch(() => null);
+  if (!data || data.source !== "site" || ask !== M.ask) return;
+  const shape = (d) => d.sections.map((s) => s.key + s.groups.length).join();
+  const same = shape(data) === shape(M.data);
+  M.data = data;
+  if (!same) {
+    M.open.clear();
+    if (!data.sections.some((s) => s.key === M.section)) M.section = data.sections[0].key;
+    for (const f of data.found || []) if (f.at) M.open.add(f.at.section + f.at.group);
+  }
+  drawMods();
 }
 
 // Resposta da leitura do item (atalho no jogo ou botao "Ler item copiado")

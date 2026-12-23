@@ -40,7 +40,7 @@ test("mods de joia do Orbe do Sacrificio so aparecem em joias", () => {
   assert.ok(readMods(html, "Ruby").corruption_upgrade);
   assert.equal(readMods(html, "Temple_Tablet").corruption_upgrade, undefined);
   const has = (id) => load(id).sections.some((s) => s.key === "corruption_upgrade");
-  assert.deepEqual(["Ruby", "Wands", "Temple_Tablet", "Urn_Relic", "Traps"].map(has), [true, true, false, false, false]);
+  assert.deepEqual(["Ruby", "Wands", "Temple_Tablet", "Urn_Relic", "Traps"].map(has), [true, true, false, false, true]); // Traps ganhou os proprios
 });
 
 test("agrupa por texto, separa prefixo de sufixo e poe o melhor em T1", () => {
@@ -164,7 +164,7 @@ test("marca os mods do item no tier certo e avisa o que nao achou", () => {
 test("marca os mods de um item em portugues", () => {
   const sections = load("Wands").sections;
   const normal = sections.find((s) => s.key === "normal");
-  const gi = normal.groups.findIndex((g) => g.tiers.length > 5 && /increased Spell Damage$/.test(g.tiers[0].en[0]));
+  const gi = normal.groups.findIndex((g) => g.tiers.length > 5 && /more Spell Damage$/.test(g.tiers[0].en[0]));
   const t = normal.groups[gi].tiers[2];
   const line = t.pt[0].replace(/\((\d+)–(\d+)\)/, "$1($1-$2)");
   const item = parseItem(textPt("Varinhas", "Raro", ["Nome", "Varinha"], 82, `--------\r\n{ Modificador de Prefixo "${t.ptNames[0]}" (Nível: 3) — Dano }\r\n${line}`));
@@ -207,7 +207,9 @@ test("mods: copia velha e renovada, salva no PC, e o portugues com erro e tentad
   }, dir);
   const [a, b] = await Promise.all([w.getMods("Wands"), w.getMods("Wands")]);
   assert.equal(a, b);
-  assert.deepEqual([a.source, a.ptOk, urls.length], ["site", false, 2]);
+  assert.deepEqual([a.source, a.stale, urls.length], ["cache", true, 0]); // mostra a salva na hora e pede a nova
+  const f = await w.getMods("Wands", true);
+  assert.deepEqual([f.source, f.ptOk, urls.length], ["site", false, 2]);
   ptOk = true;
   assert.deepEqual((await w.getMods("Wands")).sections[0].groups[0].tiers[0].pt, ["+5 de mana"]);
   assert.equal((await w.getMods("Wands")).source, "cache");
@@ -218,7 +220,7 @@ test("mods: pagina em formato novo nao estraga a copia salva", async () => {
   const dir = tmp();
   saved(dir, "Wands", { savedAt: 500, marca: "velha" });
   const w = makeWiki(async () => new Response("<html>mudou</html>"), dir);
-  const r = await w.getMods("Wands");
+  const r = await w.getMods("Wands", true);
   assert.deepEqual([r.source, r.marca], ["old", "velha"]);
   assert.equal(fs.readdirSync(w.pagesDir).length, 0);
 });
@@ -241,4 +243,40 @@ test("formato da tecla para o Windows", { skip: !game.available() }, () => {
   const b = game.keyInput(0x43, true);
   assert.deepEqual([b.length, b.readUInt32LE(0), b.readUInt16LE(8), b.readUInt32LE(12)], [40, 1, 0x43, 2]);
   assert.equal(game.keyInput(0x43, false).readUInt32LE(12), 0);
+});
+
+test("Marcas de Sangue, runas separadas e listas novas do site aparecem", () => {
+  const rune = (str) => ({ type: "socketable", Level: 1, ModGenerationTypeID: 0, Name: "Runa", str, mod_no: [], fossil_no: [], DropChance: 0 });
+  const view = (bm, title) => ({
+    config: { novidade: { title } }, normal: [mod("A", 1, "+5 to Mana")],
+    bloodmark: [mod("of Blood", 65, bm, { ModGenerationTypeID: "2", mod_no: ["conquerors_maraketh", "Gem"] })],
+    Rune: [rune("+10 to Mana")], SoulCore: [rune("+20 to Life")], novidade: [mod("N", 1, "+7 to Life")], elder: [mod("Velho", 1, "PoE1 1")],
+  });
+  const out = mergeMods(readMods(page(view("+3 to Life", "<a>New Thing</a>"))), readMods(page(view("+3 de vida", "Coisa Nova"))));
+  assert.deepEqual(out.map((s) => [s.key, s.groups.length]), [["normal", 1], ["bloodmark", 1], ["socketable", 2], ["novidade", 1]]);
+  assert.deepEqual([out[1].title, out[1].groups[0].gen, out[1].groups[0].tags], ["Marcas de Sangue", 2, ["Gem"]]);
+  assert.deepEqual([out[3].title, out[3].en], ["Coisa Nova", "New Thing"]);
+  for (const id of ["Belts", "Rings", "Wands"]) assert.ok(load(id).sections.some((s) => s.key === "bloodmark"), id);
+});
+
+test("escudos usam a pagina propria e a classe nova do jogo", async () => {
+  const urls = [];
+  const w = makeWiki(async (u) => (urls.push(u), new Response(page({ normal: [mod("A", 1, "+5 to Mana")] }))));
+  await w.getMods("Shields_str_int");
+  assert.deepEqual(urls.map((u) => u.split("/").pop()), ["Crest_Shields", "Crest_Shields"]);
+  assert.equal(catOf(text("Tower Shields", "Normal", ["Base Nova"], 80, "--------\r\nArmour: 50")), "Shields_str");
+});
+
+test("lista de busca velha se renova sozinha, uma vez, e nao quebra sem internet", async () => {
+  const w = makeWiki(offline);
+  let n = 0;
+  w.updateIndex = async () => { n++; throw new Error("x"); };
+  assert.equal(await w.refreshIfOld(), null);
+  assert.equal(await w.refreshIfOld(), null);
+  assert.equal(n, 1); // falhou: espera 1 h
+  w.autoAt = 0;
+  w.updateIndex = async () => (w.index = { updatedAt: Date.now(), entries: [] });
+  assert.ok(await w.refreshIfOld());
+  w.autoAt = 0;
+  assert.equal(await w.refreshIfOld(), null); // ja esta nova
 });

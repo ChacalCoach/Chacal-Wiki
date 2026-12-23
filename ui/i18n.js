@@ -13,11 +13,11 @@ const GROUP_EN = {
 };
 const groupName = (g) => L(g, GROUP_EN[g] || g);
 const SECTION_EN = {
-  normal: "Normal", desecrated: "Desecrated", essence: "Essence", perfect_essence: "Perfect essence and alloys", corrupted: "Corrupted",
+  normal: "Normal", desecrated: "Desecrated", essence: "Essence", perfect_essence: "Perfect essence and alloys", corrupted: "Corrupted", bloodmark: "Bloodmarks",
   corruption_upgrade: "Orb of Sacrifice", liquid: "Liquid emotions", breach_caster: "Genesis Tree: caster", breach_minion: "Genesis Tree: minion",
   breach_otherworldly: "Otherworldly", socketable: "Runes and socketables", bonded: "Bonded mods",
 };
-const sectionName = (s) => L(s.title, SECTION_EN[s.key] || s.title);
+const sectionName = (s) => L(s.title, SECTION_EN[s.key] || s.en || s.title);
 
 // Textos fixos do index.html: [seletor, propriedade, pt, en]
 const STATIC = [

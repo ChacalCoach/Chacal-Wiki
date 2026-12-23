@@ -15,6 +15,9 @@ const ICON_LIMIT = 4; // icones baixados ao mesmo tempo
 // poe2db (wiki) ou CDN da GGG (icones da Economia, vindos do poe.ninja)
 const ICON_URL = /^(?:https:\/\/cdn\.poe2db\.tw\/image\/[^?#]+\.(webp|png)|https:\/\/web\.poecdn\.com\/gen\/image\/[^?#\s]+\.png)$/i;
 const GAP_MS = 700; // pausa minima entre pedidos
+const LIST_MS = 3 * 24 * 60 * 60 * 1000; // lista de busca: renova sozinha depois de 3 dias
+const MODS_MS = 24 * 60 * 60 * 1000; // mods: renova sozinho depois de 1 dia
+const RETRY_MS = 60 * 60 * 1000; // se falhar, tenta de novo em 1 h
 const COOLDOWN_MS = 5 * 60 * 1000; // se o site recusar, esperar 5 min
 
 const NO_EXTRA = { monsters: [], tables: [], boxes: [], fields: [], tech: [], raw: [] };
@@ -126,6 +129,20 @@ class Wiki {
   async refreshAll() {
     await this.updateIndex();
     return { count: this.index.entries.length, updatedAt: this.index.updatedAt };
+  }
+
+  // Atualizacao automatica: so quando a lista esta velha. Devolve null se nao mudou nada.
+  async refreshIfOld() {
+    if (!this.index || this.autoJob || Date.now() - this.index.updatedAt < LIST_MS || Date.now() - (this.autoAt || 0) < RETRY_MS) return null;
+    this.autoAt = Date.now();
+    this.autoJob = this.updateIndex();
+    try {
+      return await this.autoJob;
+    } catch {
+      return null; // sem internet: fica a lista salva
+    } finally {
+      this.autoJob = null;
+    }
   }
 
   pageFile(value) {
@@ -247,13 +264,15 @@ class Wiki {
         if (data.version === MODS_VERSION && (!saved || data.savedAt > saved.savedAt)) saved = data;
       } catch {}
     }
-    if (saved && !force && saved.ptOk && saved.savedAt >= this.index.updatedAt) return { ...saved, source: "cache" };
+    // Mostra a copia salva na hora; "stale" pede para a tela buscar a nova por tras
+    if (saved && !force && saved.ptOk) return { ...saved, source: "cache", stale: saved.savedAt < this.index.updatedAt || Date.now() - saved.savedAt > MODS_MS };
+    const page = CATEGORIES.get(id).page || id;
     try {
-      const us = readMods(await this.request(this.url(id, "us")), id);
+      const us = readMods(await this.request(this.url(page, "us")), id);
       if (!us) throw new Error("O poe2db mudou o formato dos mods desta página.");
       let pt = null;
       try {
-        pt = readMods(await this.request(this.url(id, "pt")), id);
+        pt = readMods(await this.request(this.url(page, "pt")), id);
       } catch {} // o EN continua valendo; tenta o PT na proxima vez
       const data = { id, version: MODS_VERSION, savedAt: Date.now(), ptOk: !!pt, sections: mergeMods(us, pt) };
       await this.writeJson(file, data);

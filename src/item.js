@@ -155,7 +155,7 @@ function findCategory(item, entries, bases) {
   const wanted = norm(item.cls);
   const names = new Map(entries.map((e) => [e[0], [e[1], e[2]]]));
   const classes = new Set([...CATEGORIES.values()].map((c) => c.cls));
-  const alias = { Tablet: ["Tablet", "Tablets"], Waystones: ["Waystones", "Waystone"] };
+  const alias = { Tablet: ["Tablet", "Tablets"], Waystones: ["Waystones", "Waystone"], Shields: ["Shields", "Tower_Shields", "Targes", "Crest_Shields"] };
   const cls = [...classes].find((c) => {
     const ids = alias[c] || [c];
     return ids.some((id) => [id.replace(/_/g, " "), ...(names.get(id) || [])].some((n) => norm(n) === wanted));
