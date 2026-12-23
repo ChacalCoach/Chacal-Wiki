@@ -33,6 +33,11 @@ contextBridge.exposeInMainWorld("wiki", {
   autoRefresh: () => call("autoRefresh"),
   info: () => call("info"),
   newVersion: () => call("newVersion"),
+  canUpdate: () => call("canUpdate"),
+  updateStart: () => call("updateStart"),
+  onUpdate: (fn) => {
+    ipcRenderer.on("update", (_e, r) => fn(r));
+  },
   setLang: (lang) => call("lang", lang),
   setShortcut: (s, which) => call("shortcut", s, which),
   filterList: () => call("filterList"),

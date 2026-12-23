@@ -11,6 +11,7 @@ const { Prices, pickLeague, ninjaUrl, ninjaPage, englishNames, ALL } = require("
 const { say } = require("./i18n");
 const lootfilter = require("./lootfilter");
 const { Updates, RELEASES } = require("./update");
+const { Installer, UpdateError } = require("./installer");
 const { Trade, TRADE_CAT, matchStats, defaultChoice, buildQuery, tradeUrl, exchangeUrl, typical, toDivine, itemDefences, openAffixes, fullChoice } = require("./trade");
 
 // Erro inesperado: grava em erros.log (pasta de dados do app) em vez de abrir caixa de erro na tela
@@ -45,7 +46,7 @@ const SHORTCUT = /^(?:(?:(?:Control|Alt|Shift)\+)*F(?:[1-9]|1\d|2[0-4])|(?:Shift
 // icone:// entrega os icones salvos no PC (ou baixa do poe2db na primeira vez)
 protocol.registerSchemesAsPrivileged([{ scheme: "icone", privileges: { secure: true } }]);
 
-let win, tray, wiki, prices, trade, settings, ready, updates;
+let win, tray, wiki, prices, trade, settings, ready, updates, installer;
 let tradeCache = null; // plano de busca do ultimo item
 let bases = []; // base de armadura -> atributo
 let baseLv = {}; // base de equipamento -> [nivel exigido, defesa (ar/ev/es...)]
@@ -102,6 +103,14 @@ function start() {
   prices = new Prices({ cacheDir: path.join(app.getPath("userData"), "precos") });
   // O trade recusa pedidos sem identificacao: vai o nome e a versao do app (sem dados de quem usa)
   updates = new Updates(app.getVersion());
+  installer = new Installer({
+    current: app.getVersion(),
+    installDir: path.dirname(process.execPath),
+    workDir: path.join(app.getPath("userData"), "atualizacao"),
+    logFile: path.join(app.getPath("userData"), "atualizacao.log"),
+    onProgress: (p) => win && !win.isDestroyed() && win.webContents.send("update", p),
+  });
+  installer.cleanup(); // restos da atualizacao anterior
   trade = new Trade({ cacheDir: path.join(app.getPath("userData"), "trade"), userAgent: `ChacalWiki/${app.getVersion()}`, cookie: poeCookie });
   try {
     bases = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "bases.json"), "utf8"));
@@ -1142,6 +1151,19 @@ function gameFilter(list) {
 
 // Aviso de versao nova (GitHub): "0.9.15" ou null
 handle("newVersion", () => updates.check());
+// Esta copia do app pode se atualizar sozinha? (so o app instalado, numa pasta onde da para gravar)
+handle("canUpdate", () => app.isPackaged && path.basename(process.execPath) === "Chacal Wiki.exe" && installer.available());
+// Baixa a versao nova, troca os arquivos e abre o app de novo. A versao vem do GitHub, nunca da tela.
+handle("updateStart", async () => {
+  const version = await updates.check();
+  if (!version) throw new UpdateError("Você já está na versão mais nova.");
+  if (!app.isPackaged || path.basename(process.execPath) !== "Chacal Wiki.exe") throw new UpdateError("Este app não consegue se atualizar sozinho. Baixe o zip novo.");
+  installer
+    .run(version)
+    .then(() => setTimeout(() => app.quit(), 600))
+    .catch((e) => win && !win.isDestroyed() && win.webContents.send("update", { phase: "error", error: say(settings.lang, e.message) }));
+  return true;
+});
 
 handle("filterList", () => {
   const list = filterList();
