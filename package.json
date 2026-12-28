@@ -1,27 +1,27 @@
 {
   "name": "chacal-wiki",
   "productName": "Chacal Wiki",
-  "version": "0.9.22",
+  "version": "0.9.24",
   "description": "Wiki, mods, economia e price check de Path of Exile 2 em overlay",
   "author": "Chacal",
   "private": true,
-  "main": "src/main.js",
+  "main": "src/boot.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/parser.test.js test/mods.test.js test/price.test.js test/trade.test.js test/i18n.test.js test/trade2.test.js test/travel.test.js test/lootfilter.test.js test/exchange.test.js test/update.test.js test/v0921.test.js test/v0922.test.js",
+    "test": "node --test test/parser.test.js test/mods.test.js test/price.test.js test/trade.test.js test/i18n.test.js test/trade2.test.js test/travel.test.js test/lootfilter.test.js test/exchange.test.js test/update.test.js test/v0921.test.js test/v0922.test.js test/updater.test.js",
     "pack": "electron-builder --win dir --publish never"
   },
   "dependencies": {
     "koffi": "^3.3.8",
-    "node-html-parser": "^7.0.1",
-    "parse5": "^7.3.0"
+    "node-html-parser": "^9.0.23",
+    "parse5": "^8.1.1"
   },
   "devDependencies": {
-    "electron": "40.10.2",
-    "electron-builder": "26.8.1"
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
   },
   "allowScripts": {
-    "electron@40.10.2": true
+    "electron@45.8.2": true
   },
   "build": {
     "appId": "com.chacal.wiki",

@@ -13,25 +13,23 @@ const data = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data"
 const mods = (n) => Array.from({ length: n }, (_, i) => ({ id: "explicit.s" + i, text: "m" + i, value: 10 }));
 const plan = (n, more) => ({ category: "accessory.ring", base: "Iron Ring", rarity: "rare", defs: [], corrupted: false, mods: mods(n), ...more });
 
-test("raro com muitos mods comeca pedindo so uma parte deles", () => {
-  assert.deepEqual([1, 3, 4, 5, 6, 8].map(X.defaultNeed), [0, 0, 3, 3, 4, 5]);
+test("a busca comeca pedindo todos os mods marcados; a pessoa pode pedir menos", () => {
   const p = plan(6);
-  p.mods[0].ids = ["explicit.s0", "explicit.s0b"]; // mod repetido no trade entra no mesmo grupo
-  const q = X.buildQuery(p, X.planDefaults(p)).query;
+  p.mods[0].ids = ["explicit.s0", "explicit.s0b"]; // mod repetido no trade
+  const def = X.planDefaults(p);
+  assert.equal(def.need, 0);
+  assert.deepEqual(X.buildQuery(p, def).query.stats.map((g) => [g.type, g.filters.length]), [["and", 5], ["count", 2]]);
+  const q = X.buildQuery(p, X.fullChoice({ need: 4 }, p)).query; // 4 dos 6: um grupo so
   assert.equal(q.stats.length, 1);
   assert.deepEqual([q.stats[0].type, q.stats[0].value.min, q.stats[0].filters.length], ["count", 4, 7]);
-  const all = X.buildQuery(p, X.fullChoice({ need: 0 }, p)).query; // "todos"
-  assert.deepEqual(all.stats.map((g) => [g.type, g.filters.length]), [["and", 5], ["count", 2]]);
   const few = X.fullChoice({ need: 4, mods: p.mods.map((_, i) => ({ on: i < 3, min: 1 })) }, p); // 3 marcados, pede 4: valem os 3
   assert.deepEqual(X.buildQuery(p, few).query.stats.map((g) => [g.type, g.filters.length]), [["and", 2], ["count", 2]]);
-  assert.equal(X.planDefaults({ unique: { name: "X" }, mods: mods(6) }).need, 0);
 });
 
-test("item limpo tira os corrompidos; a pessoa pode desligar", () => {
+test("corrompidos entram na busca; a pessoa pode tirar", () => {
   const f = (p, c) => X.buildQuery(p, c ? X.fullChoice(c, p) : X.planDefaults(p)).query.filters.misc_filters;
-  assert.deepEqual(f(plan(2)), { filters: { corrupted: { option: "false" } } });
-  assert.equal(f(plan(2, { corrupted: true })), undefined);
-  assert.equal(f(plan(2), { noCorrupt: false }), undefined);
+  assert.equal(f(plan(2)), undefined);
+  assert.deepEqual(f(plan(2), { noCorrupt: true }), { filters: { corrupted: { option: "false" } } });
 });
 
 test("mods no plural acham o par no singular; textos ambiguos nao", () => {

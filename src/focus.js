@@ -4,7 +4,7 @@
 // pode ir para a barra de tarefas ou para outra janela.
 let api = null;
 try {
-  const user32 = require("koffi").load("user32.dll");
+  const user32 = require("./native").load("user32.dll");
   api = {
     get: user32.func("intptr_t __stdcall GetForegroundWindow()"),
     set: user32.func("bool __stdcall SetForegroundWindow(intptr_t hWnd)"),

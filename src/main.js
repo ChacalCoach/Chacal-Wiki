@@ -11,6 +11,7 @@ const { Prices, pickLeague, ninjaUrl, ninjaPage, englishNames, ALL } = require("
 const { say } = require("./i18n");
 const lootfilter = require("./lootfilter");
 const { Updates, RELEASES } = require("./update");
+const { Store, Updater, UpdateError } = require("./updater");
 const { Trade, matchStats, defaultChoice, tradeCat, buildQuery, tradeUrl, exchangeUrl, typical, toDivine, itemDefences, openAffixes, fullChoice } = require("./trade");
 
 // Erro inesperado: grava em erros.log (pasta de dados do app) em vez de abrir caixa de erro na tela
@@ -24,6 +25,10 @@ process.on("uncaughtException", (e) => logError("uncaughtException", e));
 process.on("unhandledRejection", (e) => logError("unhandledRejection", e));
 
 const ROOT = path.join(__dirname, "..");
+// Nao usa app.getVersion(): numa versao baixada pelo atualizador, ele daria a versao do .exe
+const VERSION = require("../package.json").version;
+// Texto copiado ("" se nao for texto ou se outro programa estiver usando a area de transferencia)
+const clipText = () => clipboard.readText().then((t) => t || "", () => "");
 const UI = path.join(ROOT, "ui", "index.html");
 const ICON = path.join(ROOT, "ui", "raposa.png");
 const DEFAULTS = { shortcut: "F7", modsShortcut: "F6", priceShortcut: "F4", lang: "en", league: "", size: [1100, 820], account: "", marketZoom: 0.8 };
@@ -45,7 +50,7 @@ const SHORTCUT = /^(?:(?:(?:Control|Alt|Shift)\+)*F(?:[1-9]|1\d|2[0-4])|(?:Shift
 // icone:// entrega os icones salvos no PC (ou baixa do poe2db na primeira vez)
 protocol.registerSchemesAsPrivileged([{ scheme: "icone", privileges: { secure: true } }]);
 
-let win, tray, wiki, prices, trade, settings, ready, updates;
+let win, tray, wiki, prices, trade, settings, ready, updates, updater;
 let tradeCache = null; // plano de busca do ultimo item
 let bases = []; // base de armadura -> atributo
 let baseLv = {}; // base de equipamento -> [nivel exigido, defesa (ar/ev/es...)]
@@ -113,8 +118,14 @@ function start() {
   });
   prices = new Prices({ cacheDir: path.join(app.getPath("userData"), "precos") });
   // O trade recusa pedidos sem identificacao: vai o nome e a versao do app (sem dados de quem usa)
-  updates = new Updates(app.getVersion());
-  trade = new Trade({ cacheDir: path.join(app.getPath("userData"), "trade"), userAgent: `ChacalWiki/${app.getVersion()}`, cookie: poeCookie });
+  updates = new Updates(VERSION);
+  const chacal = globalThis.CHACAL;
+  updater = new Updater({
+    store: (chacal && chacal.store) || new Store({ dir: path.join(app.getPath("userData"), "versoes"), bundled: VERSION }),
+    current: VERSION,
+    onProgress: (percent) => win && !win.isDestroyed() && win.webContents.send("update", percent),
+  });
+  trade = new Trade({ cacheDir: path.join(app.getPath("userData"), "trade"), userAgent: `ChacalWiki/${VERSION}`, cookie: poeCookie });
   try {
     bases = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "bases.json"), "utf8"));
   } catch {} // sem a tabela, o tipo da armadura vem das defesas
@@ -193,13 +204,13 @@ function start() {
 function watchCopies() {
   if (!game.available()) return;
   clipSeq = game.sequence();
-  setInterval(() => {
+  setInterval(async () => {
     const seq = game.sequence();
     if (seq === clipSeq) return;
     clipSeq = seq;
     if (reading || typing || !settings.filterCopy || !game.isGameFront()) return;
-    const text = clipboard.readText();
-    if (!isItem(text)) return;
+    const text = await clipText();
+    if (reading || typing || !isItem(text)) return;
     let r;
     try {
       r = describeItem(text);
@@ -317,7 +328,7 @@ async function readKey(to) {
     if (!outside) focus.remember(win.getNativeWindowHandle()); // antes de a janela aparecer
     let result = {};
     if (inGame) {
-      const text = await game.copyItem({ readText: () => clipboard.readText(), isItem, documents: app.getPath("documents") });
+      const text = await game.copyItem({ readText: clipText, isItem, documents: app.getPath("documents") });
       clipSeq = game.sequence();
       result = text ? describeItem(text) : { note: "Não achei um item embaixo do mouse. Tente de novo com o mouse no item" + (to === "mods" ? " ou escolha na lista." : ".") };
     }
@@ -815,7 +826,7 @@ const info = () => ({
   lang: settings.lang,
   filterCopy: settings.filterCopy,
   autostart: settings.autostart,
-  version: app.getVersion(),
+  version: VERSION,
 });
 
 // Toda resposta vira {ok, data} ou {ok: false, error} com texto em portugues
@@ -848,7 +859,7 @@ handle("mods", async (id, force, withItem) => {
   const data = await wiki.getMods(id, force === true);
   return { ...data, found: withItem === true && lastItem ? matchMods(lastItem, data.sections) : [] };
 });
-handle("pasteItem", (to) => ({ ...describeItem(clipboard.readText()), to: to === "price" ? "price" : "mods" }));
+handle("pasteItem", async (to) => ({ ...describeItem(await clipText()), to: to === "price" ? "price" : "mods" }));
 handle("leagues", async () => {
   const { data, name } = await leagueNow();
   return { list: data.list, current: name, old: !!data.old };
@@ -911,7 +922,11 @@ handle("refresh", async () => {
   await wiki.refreshAll();
   return wiki.index;
 });
-handle("info", info);
+handle("info", () => {
+  // A tela abriu e respondeu: a versao baixada pelo atualizador esta boa
+  if (globalThis.CHACAL) globalThis.CHACAL.confirm();
+  return info();
+});
 handle("autostart", (on) => {
   settings.autostart = on === true;
   saveSettings();
@@ -1145,7 +1160,7 @@ async function filterSave(raw, reload) {
       try {
         if (win.isVisible()) win.hide(); // o jogo ja esta na frente: a Wiki sai da frente dele
         focus.forget();
-        const ok = await game.chatCommand("/itemfilter " + out.file.replace(/\.filter$/i, ""), { readText: () => clipboard.readText(), writeText: (t) => clipboard.writeText(t) });
+        const ok = await game.chatCommand("/itemfilter " + out.file.replace(/\.filter$/i, ""), { readText: clipText, writeText: (t) => clipboard.writeText(t) });
         out.reload = ok ? "ok" : "nogame";
       } finally {
         clipSeq = game.sequence();
@@ -1185,6 +1200,28 @@ function gameFilter(list) {
 
 // Aviso de versao nova (GitHub): "0.9.15" ou null
 handle("newVersion", () => updates.check());
+// {version, light: da para atualizar com um clique, failed: ja tentou e nao abriu neste PC} ou null
+handle("updateInfo", async () => {
+  const version = await updates.check();
+  return version ? updater.info(version) : null;
+});
+// Baixa a versao nova e abre o app de novo nela. A versao vem do GitHub, nunca da tela.
+handle("updateRun", async () => {
+  const version = await updates.check();
+  if (!version) throw new UpdateError("Você já está na versão mais nova.");
+  try {
+    await updater.run(version);
+  } catch (e) {
+    logError("atualizacao", e.cause || e);
+    throw e;
+  }
+  setTimeout(() => {
+    app.relaunch({ args: process.argv.slice(1).filter((a) => a !== HIDDEN) });
+    app.quit();
+    setTimeout(() => app.exit(0), 3000); // se alguma janela segurar o fechamento
+  }, 700);
+  return version;
+});
 
 handle("filterList", () => {
   const list = filterList();

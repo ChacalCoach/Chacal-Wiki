@@ -11,7 +11,7 @@ const WAIT_MS = 800;
 
 let api = null;
 try {
-  const user32 = require("koffi").load("user32.dll");
+  const user32 = require("./native").load("user32.dll");
   api = {
     front: user32.func("intptr_t __stdcall GetForegroundWindow()"),
     title: user32.func("int __stdcall GetWindowTextW(intptr_t hWnd, void *text, int max)"),
@@ -76,7 +76,7 @@ async function copyItem({ readText, isItem, documents }) {
   for (let t = 0; t < WAIT_MS; t += 40) {
     await sleep(40);
     if (api.sequence() === before) continue;
-    const text = readText();
+    const text = await readText();
     if (isItem(text)) return text;
   }
   return "";
@@ -106,8 +106,8 @@ const tap = async (...keys) => {
 // O texto vai pela area de transferencia (como o Exiled Exchange faz); a anterior volta depois.
 async function chatCommand(command, { readText, writeText }) {
   if (!(await focusGame())) return false;
-  const before = readText();
-  writeText(command);
+  const before = await readText();
+  await writeText(command);
   try {
     await sleep(120);
     const held = [VK.ctrl, VK.alt, 0x10].filter((k) => api.held(k) & 0x8000);
@@ -119,7 +119,7 @@ async function chatCommand(command, { readText, writeText }) {
     await tap(VK.enter);
     await sleep(150);
   } finally {
-    writeText(before);
+    await writeText(before);
   }
   return true;
 }

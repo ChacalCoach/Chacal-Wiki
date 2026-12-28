@@ -28,13 +28,13 @@ Feito por Chacal ([youtube.com/@Chacal-OP](https://youtube.com/@Chacal-OP) · [t
   - bases Exceptional: a busca já filtra pela quantidade de encaixes;
   - mods de nível de skill (+3 em todas as magias etc.) já vêm com o valor exato;
   - botão "Abrir no Mercado": leva a mesma busca para a aba Mercado do app;
-  - raros com 4 mods ou mais: a busca começa pedindo só uma parte dos mods (4 de 6, por exemplo), e dá para mudar;
-  - "Tirar os corrompidos" já vem marcado quando o seu item não é corrompido;
+  - a busca começa pedindo todos os mods marcados; em "O anúncio precisa ter" você pode pedir menos (4 de 6, por exemplo);
+  - "Tirar os corrompidos" deixa só itens não corrompidos na busca;
   - os mínimos têm uma barra de arrastar;
   - para ver outro item, é só pôr o mouse nele no jogo e apertar o atalho de novo.
 - **Mercado:** o site oficial de trade dentro do app. "Salvar busca" guarda a busca aberta (mods e filtros) numa lista para abrir depois; "Remover" apaga.
 - **Abrir junto com o Windows:** opção na engrenagem (desligada por padrão); o app abre escondido, só com o ícone perto do relógio.
-- **Versão nova:** quando sair uma versão nova, aparece "Nova versão" no rodapé; o clique abre a página de download.
+- **Versão nova:** quando sair uma versão nova, aparece "Nova versão" no rodapé. Clique em "Atualizar agora": o app baixa só o que mudou (uns 2 MB), confere a assinatura e abre de novo. Se a versão nova não abrir, ele volta sozinho para a anterior. Algumas vezes por ano a versão nova pede o download completo.
 - **Filtro:** escolha o seu filtro (o online do FilterBlade ou um .filter da pasta do jogo) e mude como cada item aparece no chão.
   - O que dá para mudar: mostrar ou esconder, tier, cores, tamanho, feixe de luz, ícone no minimapa e som.
   - Também ajusta:
@@ -77,12 +77,12 @@ Instale o Node.js e rode estes comandos nesta pasta:
   - gear: official trade site search (Instant Buyout) with the item's mods;
   - weapons: Total, Physical and Elemental DPS filters; Exceptional bases filter by number of sockets;
   - skill level mods (+3 to all Spell Skills etc.) come with the exact value;
-  - rares with 4 or more mods: the search starts by asking for only part of the mods (4 of 6, for example), and you can change it;
-  - "Leave out corrupted items" comes ticked when your item is not corrupted;
+  - the search starts by asking for all the ticked mods; in "The listing must have" you can ask for fewer (4 of 6, for example);
+  - "Leave out corrupted items" keeps only non-corrupted items in the search;
   - "Open in Market" button: takes the same search to the app's Market tab.
 - **Market:** the official trade site inside the app. "Save search" keeps the open search in a list to open later; "Remove" deletes it.
 - **Start with Windows:** option in the gear (off by default); the app starts hidden, with just the icon near the clock.
-- **New version:** when a new version is out, "New version" shows in the footer.
+- **New version:** when a new version is out, "New version" shows in the footer. Click "Update now": the app downloads only what changed (about 2 MB), checks the signature and opens again. If the new version does not open, it goes back to the previous one by itself. A few times a year the new version needs the full download.
 - **Filter:** pick your filter and change how each item shows on the ground. "Move changes to…" takes your changes to another filter. "Save to game" writes a new `Chacal - <name>.filter`; the original filter is not changed.
 
 The app does not read game memory. It does two things in the game:

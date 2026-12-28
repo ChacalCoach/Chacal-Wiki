@@ -420,22 +420,63 @@ function setLang(l) {
   drawNewVersion();
 }
 
-// Aviso de versao nova no rodape: abre a pagina de download no GitHub
+// Aviso de versao nova no rodape. Se der para atualizar com um clique, abre a janela que atualiza;
+// senao (versao com a base nova do programa), leva para a pagina de download.
 let newVersion = null;
+let upd = { light: false, failed: false, phase: "", percent: 0, error: "" }; // phase: "", "down" ou "restart"
 function drawNewVersion() {
   const b = $("#novaver");
   b.hidden = !newVersion;
   if (!newVersion) return;
   b.textContent = L(`Nova versão ${newVersion}`, `New version ${newVersion}`);
-  b.title = L("Abre a página de download no GitHub. O app não se atualiza sozinho: baixe o zip novo e extraia.", "Opens the download page on GitHub. The app does not update itself: download the new zip and extract it.");
+  b.title = upd.light
+    ? L("Atualiza o app com um clique", "Updates the app with one click")
+    : L("Abre a página de download no GitHub: baixe o zip novo e extraia.", "Opens the download page on GitHub: download the new zip and extract it.");
+  drawUpdate();
+}
+function drawUpdate() {
+  const run = upd.phase !== "";
+  $("#updt").textContent = L(`Nova versão ${newVersion || ""}`, `New version ${newVersion || ""}`);
+  $("#updmsg").textContent = upd.failed
+    ? L("Esta versão não abriu neste PC, e o app voltou para a anterior. Você pode tentar de novo ou esperar a próxima.", "This version did not open on this PC, so the app went back to the previous one. You can try again or wait for the next one.")
+    : L("O app baixa a versão nova, confere e abre de novo em alguns segundos. Suas configurações, buscas salvas e filtros continuam iguais.", "The app downloads the new version, checks it and opens again in a few seconds. Your settings, saved searches and filters stay the same.");
+  $("#updbar").hidden = !run;
+  $("#updbar").value = upd.phase === "restart" ? 100 : upd.percent;
+  $("#updstat").textContent = upd.error || { down: L(`Baixando… ${upd.percent}%`, `Downloading… ${upd.percent}%`), restart: L("Pronto! Abrindo a versão nova…", "Done! Opening the new version…") }[upd.phase] || "";
+  $("#updstat").classList.toggle("erro", !!upd.error);
+  $("#updgo").disabled = run;
+  $("#updgo").textContent = upd.error || upd.failed ? L("Tentar de novo", "Try again") : L("Atualizar agora", "Update now");
+  $("#updsite").textContent = L("Ver novidades", "See what's new");
 }
 function checkNewVersion() {
   window.wiki.newVersion().then((v) => {
     newVersion = v;
     drawNewVersion();
+    return v && window.wiki.updateInfo().then((r) => {
+      if (!r) return;
+      upd.light = r.light;
+      upd.failed = r.failed;
+      drawNewVersion();
+    });
   }).catch(() => {});
 }
-$("#novaver").addEventListener("click", () => window.wiki.open("releases").catch(() => {}));
+$("#novaver").addEventListener("click", () => (upd.light ? $("#upd").showModal() : openLink("releases")));
+$("#updsite").addEventListener("click", () => openLink("releases"));
+$("#updgo").addEventListener("click", async () => {
+  Object.assign(upd, { phase: "down", percent: 0, error: "", failed: false });
+  drawUpdate();
+  try {
+    await window.wiki.updateRun();
+    upd.phase = "restart";
+  } catch (e) {
+    Object.assign(upd, { phase: "", error: e.message });
+  }
+  drawUpdate();
+});
+window.wiki.onUpdate((percent) => {
+  upd.percent = percent;
+  if (upd.phase === "down") drawUpdate();
+});
 checkNewVersion();
 // Lista de busca velha (3 dias): o app busca a nova sozinho, sem travar a tela
 async function autoRefresh() {

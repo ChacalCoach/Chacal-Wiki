@@ -191,10 +191,6 @@ function defaultFilter(m) {
 // Escolha inicial de um mod: raros marcam tudo; unicos comecam sem mods (preco do item pelo nome)
 const defaultChoice = (m, plan) => ({ on: !!m.id && !plan.unique, ...defaultFilter(m) });
 
-// Quantos dos mods marcados o anuncio precisa ter (0 = todos). Raro com 4 mods ou mais: comeca pedindo
-// so uma parte, porque quase nenhum outro item tem os mesmos 6 mods.
-const defaultNeed = (n) => (n < 4 ? 0 : Math.ceil(n * 0.6));
-
 const RARITIES = ["any", "normal", "magic", "rare"];
 const minOf = (v) => Math.floor(v * 0.9);
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
@@ -218,8 +214,8 @@ function planDefaults(plan) {
     quality: { on: false, min: plan.quality || 0 },
     openPrefix: false,
     openSuffix: false,
-    noCorrupt: plan.corrupted === false, // item limpo: compara so com itens limpos
-    need: !plan.unique && r === "rare" ? defaultNeed((plan.mods || []).filter((m) => m.id).length) : 0,
+    noCorrupt: false, // a pessoa marca se quiser tirar os corrompidos
+    need: 0, // quantos dos mods marcados o anuncio precisa ter (0 = todos): com menos, o preco nao e o do item
     mods: (plan.mods || []).map((m) => defaultChoice(m, plan)),
   };
 }
@@ -659,4 +655,4 @@ function toDivine(price, values) {
 }
 
 module.exports = {
-  tradeCat, defaultNeed, itemDefences, openAffixes, planDefaults, fullChoice, rollInfo, Trade, TRADE_CAT, isLocal, shape, numbers, indexStats, findStat, matchStats, defaultFilter, defaultChoice, buildQuery, slimListing, tokenExp, parseRules, tradeUrl, exchangeUrl, toDivine, indexStatic, slimOffers, typical, SITE, SHOW };
+  tradeCat, itemDefences, openAffixes, planDefaults, fullChoice, rollInfo, Trade, TRADE_CAT, isLocal, shape, numbers, indexStats, findStat, matchStats, defaultFilter, defaultChoice, buildQuery, slimListing, tokenExp, parseRules, tradeUrl, exchangeUrl, toDivine, indexStatic, slimOffers, typical, SITE, SHOW };
