@@ -33,7 +33,7 @@ const plain = (s) => s.replace(/\[\[[^|\]]+\|([^\]]*)\]\]/g, "$1");
 
 function linkTarget(href, known) {
   if (!href || /^[a-z]+:/i.test(href)) return null;
-  let v = href.replace(/^\/?(us|pt)\//, "").split(/[#?]/)[0];
+  let v = href.replace(/^\/?(us|pt|br)\//, "").split(/[#?]/)[0];
   if (known.has(v)) return v;
   try {
     v = decodeURIComponent(v);

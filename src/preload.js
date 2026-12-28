@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld("wiki", {
   refresh: () => call("refresh"),
   autoRefresh: () => call("autoRefresh"),
   info: () => call("info"),
+  setAutostart: (on) => call("autostart", on),
   newVersion: () => call("newVersion"),
   setLang: (lang) => call("lang", lang),
   setShortcut: (s, which) => call("shortcut", s, which),

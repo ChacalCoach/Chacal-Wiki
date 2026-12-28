@@ -28,9 +28,12 @@ Feito por Chacal ([youtube.com/@Chacal-OP](https://youtube.com/@Chacal-OP) · [t
   - bases Exceptional: a busca já filtra pela quantidade de encaixes;
   - mods de nível de skill (+3 em todas as magias etc.) já vêm com o valor exato;
   - botão "Abrir no Mercado": leva a mesma busca para a aba Mercado do app;
+  - raros com 4 mods ou mais: a busca começa pedindo só uma parte dos mods (4 de 6, por exemplo), e dá para mudar;
+  - "Tirar os corrompidos" já vem marcado quando o seu item não é corrompido;
   - os mínimos têm uma barra de arrastar;
   - para ver outro item, é só pôr o mouse nele no jogo e apertar o atalho de novo.
 - **Mercado:** o site oficial de trade dentro do app. "Salvar busca" guarda a busca aberta (mods e filtros) numa lista para abrir depois; "Remover" apaga.
+- **Abrir junto com o Windows:** opção na engrenagem (desligada por padrão); o app abre escondido, só com o ícone perto do relógio.
 - **Versão nova:** quando sair uma versão nova, aparece "Nova versão" no rodapé; o clique abre a página de download.
 - **Filtro:** escolha o seu filtro (o online do FilterBlade ou um .filter da pasta do jogo) e mude como cada item aparece no chão.
   - O que dá para mudar: mostrar ou esconder, tier, cores, tamanho, feixe de luz, ícone no minimapa e som.
@@ -74,8 +77,11 @@ Instale o Node.js e rode estes comandos nesta pasta:
   - gear: official trade site search (Instant Buyout) with the item's mods;
   - weapons: Total, Physical and Elemental DPS filters; Exceptional bases filter by number of sockets;
   - skill level mods (+3 to all Spell Skills etc.) come with the exact value;
+  - rares with 4 or more mods: the search starts by asking for only part of the mods (4 of 6, for example), and you can change it;
+  - "Leave out corrupted items" comes ticked when your item is not corrupted;
   - "Open in Market" button: takes the same search to the app's Market tab.
 - **Market:** the official trade site inside the app. "Save search" keeps the open search in a list to open later; "Remove" deletes it.
+- **Start with Windows:** option in the gear (off by default); the app starts hidden, with just the icon near the clock.
 - **New version:** when a new version is out, "New version" shows in the footer.
 - **Filter:** pick your filter and change how each item shows on the ground. "Move changes to…" takes your changes to another filter. "Save to game" writes a new `Chacal - <name>.filter`; the original filter is not changed.
 

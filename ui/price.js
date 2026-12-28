@@ -237,11 +237,22 @@ function rollHtml(r) {
 }
 const tierTag = (t) => (t ? `<span class="ttier" title="${esc(L("Tier do mod (T1 é o melhor)", "Mod tier (T1 is the best)"))}">T${esc(t)}</span>` : "");
 
+// "Pedir pelo menos [4] dos 6 mods marcados" (0 = todos)
+function needHtml(marked, need) {
+  if (marked < 2) return "";
+  const v = need > 0 && need < marked ? need : 0;
+  const opts = Array.from({ length: marked - 1 }, (_, i) => i + 1).map((n) => `<option value="${n}"${n === v ? " selected" : ""}>${n}</option>`).join("");
+  return `${L("O anúncio precisa ter", "The listing must have")} <select id="tneed" aria-label="${esc(L("Quantos dos mods marcados", "How many of the ticked mods"))}">${opts}<option value="0"${v ? "" : " selected"}>${L("todos", "all")}</option></select> ${L(`dos ${marked} mods marcados`, `of the ${marked} ticked mods`)}`;
+}
+// Mods marcados agora na tela
+const markedNow = () => document.querySelectorAll("[data-tm]:checked").length;
+const corruptHtml = (d) => `<label class="tck"><input type="checkbox" id="tcor"${d.choice && d.choice.noCorrupt ? " checked" : ""}> ${L("Tirar os corrompidos", "Leave out corrupted items")}</label>`;
+
 function tradeFilters(d) {
   const p = d.plan;
   const ch = d.choice || {};
   if (p.unique) {
-    const top = `<div class="tsec"><p>${L("Busca pelo nome", "Search by name")}: <b>${esc(p.unique.name)}</b>${p.unique.base ? " · " + esc(p.unique.base) : ""}</p>${p.mods.length ? `<p class="sub">${L("Marque os mods que importam para comparar as rolagens.", "Tick the mods that matter to compare the rolls.")}</p>` : ""}</div>`;
+    const top = `<div class="tsec"><p>${L("Busca pelo nome", "Search by name")}: <b>${esc(p.unique.name)}</b>${p.unique.base ? " · " + esc(p.unique.base) : ""}</p>${p.mods.length ? `<p class="sub">${L("Marque os mods que importam para comparar as rolagens.", "Tick the mods that matter to compare the rolls.")}</p>` : ""}${corruptHtml(d)}</div>`;
     return top + modsHtml(d, "");
   }
   // Raridade
@@ -259,7 +270,7 @@ function tradeFilters(d) {
   if (p.ilvl) rows.push(`<tr><td><input type="checkbox" id="tilvl"${ch.ilvl && ch.ilvl.on ? " checked" : ""} aria-label="${esc(L("Usar na busca", "Use in the search"))}"></td><td>${L("Nível do item", "Item level")}: <b>${p.ilvl}</b></td><td class="rt">${minBox('id="tilvlv"', ch.ilvl && ch.ilvl.min, "", p.ilvl, "ilvl")}</td></tr>`);
   if (p.quality) rows.push(`<tr><td><input type="checkbox" id="tqual"${ch.quality && ch.quality.on ? " checked" : ""} aria-label="${esc(L("Usar na busca", "Use in the search"))}"></td><td>${L("Qualidade", "Quality")}: <b>${p.quality}%</b></td><td class="rt">${minBox('id="tqualv"', ch.quality && ch.quality.min, "", p.quality, "quality")}</td></tr>`);
   const base = `<label class="tck"><input type="checkbox" id="tbase"${ch.sameBase ? " checked" : ""}${p.base ? "" : " disabled"}> ${L("Mesma base", "Same base")}${p.base ? ": " + esc(p.base) : ""}</label>`;
-  const baseSec = `<div class="tsec"><div class="tlb">${L("Base do item", "Item base")}</div>${rows.length ? `<table class="tmods">${rows.join("")}</table>` : ""}${base}</div>`;
+  const baseSec = `<div class="tsec"><div class="tlb">${L("Base do item", "Item base")}</div>${rows.length ? `<table class="tmods">${rows.join("")}</table>` : ""}${base}${corruptHtml(d)}</div>`;
   // Mods e espacos livres
   const o = p.open;
   let head = "Mods";
@@ -268,8 +279,8 @@ function tradeFilters(d) {
     head += ` <span>(${np} ${np === 1 ? L("prefixo", "prefix") : L("prefixos", "prefixes")}, ${ns} ${ns === 1 ? L("sufixo", "suffix") : L("sufixos", "suffixes")})</span>`;
   }
   let open = "";
-  if (o && o.prefix) open += `<label class="tck"><input type="checkbox" id="topenp"${ch.openPrefix ? " checked" : ""}> ${L("Prefixo livre", "Open prefix")} <span class="sub">(${o.prefix} ${L("de", "of")} ${o.max} ${L("livre", "open")}${o.prefix > 1 ? "s" : ""})</span></label>`;
-  if (o && o.suffix) open += `<label class="tck"><input type="checkbox" id="topens"${ch.openSuffix ? " checked" : ""}> ${L("Sufixo livre", "Open suffix")} <span class="sub">(${o.suffix} ${L("de", "of")} ${o.max} ${L("livre", "open")}${o.suffix > 1 ? "s" : ""})</span></label>`;
+  if (o && o.prefix) open += `<label class="tck"><input type="checkbox" id="topenp"${ch.openPrefix ? " checked" : ""}> ${L("Prefixo livre", "Open prefix")} <span class="sub">(${o.prefix} ${L("de", "of")} ${o.max} ${L(o.prefix > 1 ? "livres" : "livre", "open")})</span></label>`;
+  if (o && o.suffix) open += `<label class="tck"><input type="checkbox" id="topens"${ch.openSuffix ? " checked" : ""}> ${L("Sufixo livre", "Open suffix")} <span class="sub">(${o.suffix} ${L("de", "of")} ${o.max} ${L(o.suffix > 1 ? "livres" : "livre", "open")})</span></label>`;
   return rar + baseSec + modsHtml(d, head, open);
 }
 
@@ -287,7 +298,7 @@ function modsHtml(d, head, open = "") {
     })
     .join("");
   const none = p.mods.length || p.unique ? "" : `<p class="sub">${P.item && P.item.unidentified ? L("Item não identificado: a busca usa só o tipo.", "Unidentified item: the search uses only the type.") : L("Este item não tem mods: a busca usa só o tipo.", "This item has no mods: the search uses only the type.")}</p>`;
-  return `<div class="tsec">${head ? `<div class="tlb">${head}</div>` : ""}${rows ? `<table class="tmods">${rows}</table>` : ""}${none}${open}</div>`;
+  return `<div class="tsec">${head ? `<div class="tlb">${head}</div>` : ""}<div class="sub tneed" id="tneedbox">${needHtml(p.mods.filter((m, i) => m.id && ((ch.mods && ch.mods[i]) || m.def).on).length, ch.need || 0)}</div>${rows ? `<table class="tmods">${rows}</table>` : ""}${none}${open}</div>`;
 }
 
 function tradeHtml() {
@@ -305,10 +316,10 @@ ${T.error ? notice(esc(T.error)) : ""}</div>
 }
 
 // Espacos livres de um anuncio, pelos tiers que o trade manda (P = prefixo, S = sufixo)
-function listingOpen(l) {
+function listingOpen(l, jewel) {
   const t = l.tiers || [];
   if (!["magic", "rare"].includes(l.rarity) || !t.some(Boolean)) return "";
-  const max = l.rarity === "magic" ? 1 : 3;
+  const max = l.rarity === "magic" ? 1 : jewel ? 2 : 3;
   const np = max - t.filter((x) => x[0] === "P").length;
   const ns = max - t.filter((x) => x[0] === "S").length;
   const out = [];
@@ -325,7 +336,7 @@ function resultsHtml(d) {
   const title = d.plan.unique ? L("Anúncios mais baratos", "Cheapest listings") : L(...(CHEAPEST[rar] || CHEAPEST.any));
   const head = `<h3>${title} <span>${d.total.toLocaleString(LOCALE())} ${L("no total", "in total")} · ${esc(ago(d.at))}</span></h3>`;
   if (!ls.length) {
-    return `<div class="pbox">${head}<div class="pin">${buy(d)}${notice(d.plan.unique ? L("Ninguém está vendendo este item agora.", "Nobody is selling this item right now.") : L("Nenhum anúncio com esses filtros. Desmarque o que for menos importante ou baixe os mínimos e clique em Buscar de novo.", "No listings with these filters. Untick the less important ones or lower the minimums and click Search again."))}</div></div>`;
+    return `<div class="pbox">${head}<div class="pin">${buy(d)}${notice(d.plan.unique ? L("Ninguém está vendendo este item agora.", "Nobody is selling this item right now.") : L("Nenhum anúncio com esses filtros. Peça menos mods, desmarque o que for menos importante ou baixe os mínimos e clique em Buscar de novo.", "No listings with these filters. Ask for fewer mods, untick the less important ones or lower the minimums and click Search again."))}</div></div>`;
   }
   const vals = ls.map((l) => l.divine).filter(Number.isFinite);
   const low = vals.length ? Math.min(...vals) : null;
@@ -340,7 +351,7 @@ function resultsHtml(d) {
         ...Object.entries(l.def || {}).filter(([k]) => DEF_NAME[k]).map(([k, v]) => `${L(...DEF_NAME[k])} ${defValue(v)}`),
         l.corrupted ? L("corrompido", "corrupted") : "",
       ].filter(Boolean);
-      const open = listingOpen(l);
+      const open = listingOpen(l, /^jewel/.test(d.plan.category || ""));
       const mods = l.mods.map((m, i) => esc(m) + (l.tiers && l.tiers[i] ? ` <span class="ttier">${esc(l.tiers[i])}</span>` : "")).join("<br>");
       return `<tr><td class="tpr">${listingPrice(l, d.rates)}</td><td>${esc(info.join(" · "))}<div class="tml">${mods}${open ? `<div class="topen">${esc(open)}</div>` : ""}</div>${travelHtml(l, d)}</td><td class="rt sub">${l.indexed ? esc(ago(l.indexed)) : ""}</td></tr>`;
     })
@@ -413,6 +424,8 @@ function readChoice() {
     openPrefix: chk("#topenp"),
     openSuffix: chk("#topens"),
     sameBase: chk("#tbase"),
+    noCorrupt: chk("#tcor"),
+    need: $("#tneed") ? +$("#tneed").value : (d.choice && d.choice.need) || 0,
   };
 }
 
@@ -421,6 +434,7 @@ async function openInMarket() {
   if (P.data && P.data.status === "trade" && T.data && !T.loading) {
     T.choice = readChoice();
     await loadTrade(T.choice);
+    if (T.error) return; // a busca falhou: o aviso fica aqui, em vez de abrir a busca antiga
   }
   const url = P.data && P.data.status === "exchange" ? P.data.url : T.data && T.data.url;
   if (!url) return;
@@ -516,6 +530,12 @@ $("#tabprice").addEventListener("input", (ev) => {
     const v = parseFloat(el.value.replace(",", "."));
     if (bar && Number.isFinite(v)) bar.value = v;
   }
+});
+// Marcar ou desmarcar um mod muda a conta do "pelo menos N"
+$("#tabprice").addEventListener("change", (ev) => {
+  if (!ev.target.matches("[data-tm]") || !T.data) return;
+  const need = $("#tneed") ? +$("#tneed").value : (T.data.choice && T.data.choice.need) || 0;
+  $("#tneedbox").innerHTML = needHtml(markedNow(), need);
 });
 // Enter num minimo = buscar de novo
 $("#tabprice").addEventListener("keydown", (ev) => {

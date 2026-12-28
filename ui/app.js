@@ -50,6 +50,7 @@ function setIndex(data) {
   entries = data.entries.map(([v, en, pt, t]) => ({ v, en, pt, t, a: norm(en), b: norm(pt) }));
   byValue = new Map(entries.map((e) => [e.v, e]));
   updatedAt = data.updatedAt;
+  clearNames();
   $("#lista").textContent = L("Lista de ", "List from ") + date(updatedAt);
 }
 
@@ -360,6 +361,23 @@ async function load(force) {
   page = data;
   pageError = error;
   drawPage();
+  if (data && data.stale) freshPage(asked, data);
+}
+
+// Pagina salva mais velha que a lista: busca a nova por tras e troca sem tirar a pessoa do lugar
+async function freshPage(asked, old) {
+  const data = await window.wiki.page(asked, true).catch(() => null);
+  if (!data || asked !== cur || page !== old) return;
+  page = data;
+  const top = $("#pg").scrollTop;
+  const typing = document.activeElement && document.activeElement.id === "cf" ? document.activeElement.selectionStart : -1;
+  if (mon >= page.extra.monsters.length) mon = level = 0;
+  drawPage();
+  $("#pg").scrollTop = top;
+  if (typing >= 0 && $("#cf")) {
+    $("#cf").focus();
+    $("#cf").setSelectionRange(typing, typing);
+  }
 }
 
 function open(value, back) {
@@ -463,6 +481,7 @@ function showInfo(i) {
   $("#atalho").value = i.shortcutLabel;
   $("#atalho").dataset.key = i.shortcutLabel;
   $("#avatalho").textContent = i.shortcutActive ? "" : L(`${i.shortcutLabel} está em uso por outro programa. Clique no campo e escolha outro.`, `${i.shortcutLabel} is used by another program. Click the field and pick another.`);
+  $("#autostart").checked = !!i.autostart;
   $("#versao").textContent = L("Versão ", "Version ") + i.version;
   $("#modstecla").value = i.modsLabel;
   $("#modstecla").dataset.key = i.modsLabel;
@@ -606,6 +625,13 @@ $("#cliga").addEventListener("change", async (ev) => {
   try {
     const name = await window.wiki.setLeague(ev.target.value);
     leagueChanged(name);
+  } catch (e) {
+    $("#avatalho").textContent = e.message;
+  }
+});
+$("#autostart").addEventListener("change", async (ev) => {
+  try {
+    ev.target.checked = await window.wiki.setAutostart(ev.target.checked);
   } catch (e) {
     $("#avatalho").textContent = e.message;
   }

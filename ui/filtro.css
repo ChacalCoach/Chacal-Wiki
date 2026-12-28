@@ -1,6 +1,6 @@
 /* Aba Filtro (tema Chacal) */
-.ftop{display:flex;align-items:center;gap:10px;padding:14px 14px 4px}
-.fbase{flex:1;display:flex;align-items:center;gap:10px;min-width:0;height:44px;padding:0 12px;border-radius:10px;border:1.5px solid #e9761c;background:#0a0604;box-shadow:0 0 7px #ff6a1a80,inset 0 0 8px #ff6a1a26;font-size:16px}
+.ftop{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 14px 4px}
+.fbase{flex:1 1 260px;display:flex;align-items:center;gap:10px;min-width:260px;height:44px;padding:0 12px;border-radius:10px;border:1.5px solid #e9761c;background:#0a0604;box-shadow:0 0 7px #ff6a1a80,inset 0 0 8px #ff6a1a26;font-size:16px}
 .fbase svg{width:20px;height:20px;flex:none;color:#ff9a34}
 .fbase select{flex:1;min-width:0;height:40px;border:0;background:transparent;color:#ffb05c;font:17px Fontin,serif;outline:none}
 .fbase select option{background:#0b0807;color:#ece4da}

@@ -11,7 +11,7 @@ const { Prices, pickLeague, ninjaUrl, ninjaPage, englishNames, ALL } = require("
 const { say } = require("./i18n");
 const lootfilter = require("./lootfilter");
 const { Updates, RELEASES } = require("./update");
-const { Trade, TRADE_CAT, matchStats, defaultChoice, buildQuery, tradeUrl, exchangeUrl, typical, toDivine, itemDefences, openAffixes, fullChoice } = require("./trade");
+const { Trade, matchStats, defaultChoice, tradeCat, buildQuery, tradeUrl, exchangeUrl, typical, toDivine, itemDefences, openAffixes, fullChoice } = require("./trade");
 
 // Erro inesperado: grava em erros.log (pasta de dados do app) em vez de abrir caixa de erro na tela
 function logError(kind, err) {
@@ -73,7 +73,7 @@ function loadSettings() {
   try {
     sys = /^pt/i.test(app.getLocale()) ? "pt" : "en";
   } catch {}
-  const out = { lang: s.lang === "pt" || s.lang === "en" ? s.lang : sys, league: typeof s.league === "string" ? s.league.slice(0, 80) : "", size, account: typeof s.account === "string" ? s.account.slice(0, 60) : "", filterCopy: s.filterCopy !== false, pos: Array.isArray(s.pos) && s.pos.length === 2 && s.pos.every(Number.isFinite) ? s.pos.map(Math.round) : null, marketZoom: Number.isFinite(s.marketZoom) && s.marketZoom >= 0.5 && s.marketZoom <= 1.3 ? Math.round(s.marketZoom * 10) / 10 : DEFAULTS.marketZoom };
+  const out = { lang: s.lang === "pt" || s.lang === "en" ? s.lang : sys, league: typeof s.league === "string" ? s.league.slice(0, 80) : "", size, account: typeof s.account === "string" ? s.account.slice(0, 60) : "", filterCopy: s.filterCopy !== false, autostart: s.autostart === true, pos: Array.isArray(s.pos) && s.pos.length === 2 && s.pos.every(Number.isFinite) ? s.pos.map(Math.round) : null, marketZoom: Number.isFinite(s.marketZoom) && s.marketZoom >= 0.5 && s.marketZoom <= 1.3 ? Math.round(s.marketZoom * 10) / 10 : DEFAULTS.marketZoom };
   // Cada atalho e unico: se repetir, usa o padrao ou uma tecla livre
   const used = new Set();
   for (const key of Object.keys(KEYS)) {
@@ -86,8 +86,20 @@ function loadSettings() {
 
 function saveSettings() {
   try {
-    fs.writeFileSync(settingsFile(), JSON.stringify(settings));
+    fs.writeFileSync(settingsFile() + ".tmp", JSON.stringify(settings));
+    fs.renameSync(settingsFile() + ".tmp", settingsFile());
   } catch {}
+}
+
+// "Abrir junto com o Windows": entrada do Windows com o caminho deste .exe
+const HIDDEN = "--escondido";
+function setAutostart(on) {
+  if (!app.isPackaged) return; // rodando pelo codigo: o .exe seria o do Electron
+  try {
+    app.setLoginItemSettings({ openAtLogin: on, path: process.execPath, args: [HIDDEN] });
+  } catch (e) {
+    logError("autostart", e);
+  }
 }
 
 const action = (key) => (key === "shortcut" ? toggle : () => readKey(KEYS[key]));
@@ -165,7 +177,9 @@ function start() {
     hide();
   });
   win.loadFile(UI);
-  win.once("ready-to-show", () => show());
+  // Aberto pelo Windows ao ligar o PC: fica so o icone perto do relogio
+  if (!process.argv.includes(HIDDEN)) win.once("ready-to-show", () => show());
+  if (settings.autostart) setAutostart(true); // a pasta do app pode ter mudado
 
   tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 32, height: 32, quality: "best" }));
   tray.on("click", toggle);
@@ -736,7 +750,7 @@ async function tradePlan() {
   const it = lastItem;
   const entries = wiki.index ? wiki.index.entries : [];
   const cat = findCategory(it, entries, bases);
-  const category = (cat && CATEGORIES.has(cat) && TRADE_CAT[CATEGORIES.get(cat).cls]) || null;
+  const category = cat && CATEGORIES.has(cat) ? tradeCat(cat, CATEGORIES.get(cat).cls) : null;
   let plan;
   if (it.rarity === "unique") {
     const n = englishNames(it, entries);
@@ -757,11 +771,13 @@ async function tradePlan() {
       mods: it.unidentified ? [] : matchStats(it, await trade.statIndex(it.lang), category),
     };
   }
+  plan.corrupted = !!it.corrupted;
   tradeCache = { item: it, plan };
   return plan;
 }
 
 async function tradeNow(choice) {
+  const itemLang = lastItem ? lastItem.lang : "en"; // outro item pode ser lido durante a busca
   const plan = await tradePlan();
   const { name: league } = await leagueNow();
   const chosen = fullChoice(choice, plan);
@@ -783,7 +799,7 @@ async function tradeNow(choice) {
     coinNames: await coinNames(r.listings),
     logged: !!(await poeCookie()),
     rates,
-    url: tradeUrl(lastItem.lang, league, r.id),
+    url: tradeUrl(itemLang, league, r.id),
     at: r.at,
   };
 }
@@ -798,6 +814,7 @@ const info = () => ({
   priceActive: shortcutActive("priceShortcut"),
   lang: settings.lang,
   filterCopy: settings.filterCopy,
+  autostart: settings.autostart,
   version: app.getVersion(),
 });
 
@@ -895,6 +912,12 @@ handle("refresh", async () => {
   return wiki.index;
 });
 handle("info", info);
+handle("autostart", (on) => {
+  settings.autostart = on === true;
+  saveSettings();
+  setAutostart(settings.autostart);
+  return settings.autostart;
+});
 handle("lang", (lang) => {
   settings.lang = lang === "pt" ? "pt" : "en";
   saveSettings();
@@ -926,7 +949,25 @@ const poeDir = () => path.join(app.getPath("documents"), "My Games", "Path of Ex
 const OUT_PREFIX = "Chacal - ";
 const FILE_OK = /^[^\\/:*?"<>|\r\n]{1,120}$/;
 const filterStateFile = () => path.join(app.getPath("userData"), "filtro.json");
-let filterBase = null; // {id, name, text, model}
+let filterBase = null; // {id, name, text, model, mtime}
+// O arquivo do filtro aberto mudou no disco (o FilterBlade atualizou com o app aberto)?
+function filterChanged() {
+  try {
+    return !!filterBase && fs.statSync(filterPath(filterBase.id)).mtimeMs !== filterBase.mtime;
+  } catch {
+    return false;
+  }
+}
+// Antes de gravar: le de novo se mudou, para nunca salvar por cima de uma versao velha
+function filterReread() {
+  if (!filterChanged()) return;
+  const file = filterPath(filterBase.id);
+  const mtime = fs.statSync(file).mtimeMs;
+  const text = fs.readFileSync(file, "utf8");
+  const model = lootfilter.buildModel(lootfilter.parseFilter(text), gearBases());
+  if (!model.items.size) throw new Error("Esse filtro não tem itens que o app saiba ajustar.");
+  filterBase = { ...filterBase, text, model, mtime };
+}
 
 // Estado da aba: ultima base e os ajustes de cada filtro base ({id: ajustes}).
 // Versoes antigas guardavam um conjunto so: ele fica com a base que estava escolhida.
@@ -985,11 +1026,12 @@ function filterLoad(id) {
   const list = filterList();
   const info = list.find((f) => f.id === id);
   if (!info) throw new Error("Filtro não encontrado na pasta do jogo.");
+  const mtime = fs.statSync(filterPath(id)).mtimeMs;
   const text = fs.readFileSync(filterPath(id), "utf8");
   const parsed = lootfilter.parseFilter(text);
   const model = lootfilter.buildModel(parsed, gearBases());
   if (!model.items.size) throw new Error("Esse filtro não tem itens que o app saiba ajustar.");
-  filterBase = { id, name: info.name, text, model };
+  filterBase = { id, name: info.name, text, model, mtime };
   const state = filterState();
   if (state.base !== id) {
     try {
@@ -1080,6 +1122,7 @@ function filterPush(toId, raw, mode) {
 
 async function filterSave(raw, reload) {
   if (!filterBase) throw new Error("Escolha um filtro base primeiro.");
+  filterReread();
   // A tela manda todos os ajustes (valem para qualquer base); no arquivo entram os que existem nesta base
   const all = lootfilter.cleanOverrides(raw);
   const { text, count } = lootfilter.makeFilter(filterBase.text, filterBase.model, lootfilter.cleanOverrides(all, filterBase.model));
@@ -1148,7 +1191,7 @@ handle("filterList", () => {
   const st = filterState();
   // Quantos ajustes cada filtro tem (para "Copiar ajustes de…")
   for (const f of list) f.count = Object.keys(st.byBase[f.id] || {}).length;
-  return { list, base: st.base, active: gameFilter(list), folder: fs.existsSync(poeDir()) };
+  return { list, base: st.base, active: gameFilter(list), changed: filterChanged(), folder: fs.existsSync(poeDir()) };
 });
 // Ajustes salvos de outro filtro, para copiar para o filtro aberto
 handle("filterOverrides", (id) => {

@@ -162,6 +162,11 @@ function findCategory(item, entries, bases) {
   });
   if (!cls) return null;
   const list = [...CATEGORIES.values()].filter((c) => c.cls === cls);
+  // Escudos: a classe do item ja diz o tipo (Tower Shields, Targes, Crest Shields)
+  if (cls === "Shields") {
+    const own = list.find((c) => c.page && [c.page.replace(/_/g, " "), ...(names.get(c.page) || [])].some((n) => norm(n) === wanted));
+    if (own) return own.id;
+  }
   if (list.length === 1 && list[0].id === cls) return cls;
   const title = norm(`${item.name} ${item.base}`);
   if (cls === "Waystones") {

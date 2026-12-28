@@ -20,15 +20,18 @@ const TRADE_CAT = {
   Wands: "weapon.wand", Sceptres: "weapon.sceptre", Spears: "weapon.spear", One_Hand_Maces: "weapon.onemace",
   One_Hand_Swords: "weapon.onesword", One_Hand_Axes: "weapon.oneaxe", Flails: "weapon.flail", Daggers: "weapon.dagger",
   Claws: "weapon.claw", Bows: "weapon.bow", Crossbows: "weapon.crossbow", Staves: "weapon.staff", Quarterstaves: "weapon.warstaff",
-  Two_Hand_Maces: "weapon.twomace", Two_Hand_Swords: "weapon.twosword", Two_Hand_Axes: "weapon.twoaxe", Talismans: "weapon.talisman",
+  Two_Hand_Maces: "weapon.twomace", Two_Hand_Swords: "weapon.twosword", Two_Hand_Axes: "weapon.twoaxe", Traps: "weapon.trap", Talismans: "weapon.talisman",
   Quivers: "armour.quiver", Foci: "armour.focus", Bucklers: "armour.buckler", Shields: "armour.shield",
   Amulets: "accessory.amulet", Rings: "accessory.ring", Belts: "accessory.belt",
   Helmets: "armour.helmet", Body_Armours: "armour.chest", Gloves: "armour.gloves", Boots: "armour.boots",
   Jewels: "jewel", Life_Flasks: "flask.life", Mana_Flasks: "flask.mana", Charms: "flask.charm",
   Waystones: "map.waystone", Tablet: "map.tablet", Relics: "sanctum.relic",
 };
+// Escudos: cada tipo tem a sua categoria no trade (pelo id da aba Mods)
+const TRADE_CAT_ID = { Shields_str: "armour.towershield", Shields_str_dex: "armour.targe", Shields_str_int: "armour.crestshield" };
+const tradeCat = (id, cls) => TRADE_CAT_ID[id] || TRADE_CAT[cls] || null;
 // Armas e pecas de armadura tem mods "(Local)": valem so para o proprio item
-const isLocal = (cat) => /^weapon\.|^armour\.(helmet|chest|gloves|boots|shield|buckler|focus)$/.test(cat || "");
+const isLocal = (cat) => /^weapon\.|^armour\.(helmet|chest|gloves|boots|shield|towershield|targe|crestshield|buckler|focus)$/.test(cat || "");
 
 // "[Spell|Spell Damage]" -> "Spell Damage"; "[Spell]" -> "Spell"
 const plain = (s) => String(s || "").replace(/\[([^\]|]*)\|?([^\]]*)\]/g, (_, a, b) => b || a);
@@ -62,8 +65,19 @@ function indexStats(raw) {
     const plainHit = m && map.get(m[1]);
     if (plainHit) for (const id of hit.ids) if (!plainHit.ids.includes(id)) plainHit.ids.push(id);
   }
+  // Mesmo mod escrito no singular ou no plural ("+# Cooldown Use" e "+2 Cooldown Uses").
+  // Se dois mods diferentes caem no mesmo texto solto, nenhum dos dois vale.
+  map.loose = new Map();
+  for (const [key, hit] of map) {
+    const k = looseKey(key);
+    const had = map.loose.get(k);
+    if (had === undefined) map.loose.set(k, hit);
+    else if (had && had.id !== hit.id && !had.ids.includes(hit.id)) map.loose.set(k, null);
+  }
   return map;
 }
+// Sem o "s" do fim das palavras, e "an additional" igual a "# additional"
+const looseKey = (s) => s.replace(/\ban additional\b/g, "# additional").replace(/([a-z]{2}[^\Ws])s\b/g, "$1");
 
 // Um texto do item -> mod do trade. types = tipos aceitos, na ordem
 function findStat(index, line, types, local) {
@@ -74,6 +88,14 @@ function findStat(index, line, types, local) {
     for (const type of types) {
       const hit = (local && index.get(`${type}|${s} (local)`)) || index.get(`${type}|${s}`);
       if (hit) return { ...hit, type, sign };
+    }
+  }
+  if (index.loose) {
+    for (const [s, sign] of tries) {
+      for (const type of types) {
+        const hit = (local && index.loose.get(looseKey(`${type}|${s} (local)`))) || index.loose.get(looseKey(`${type}|${s}`));
+        if (hit) return { ...hit, type, sign };
+      }
     }
   }
   return null;
@@ -169,6 +191,10 @@ function defaultFilter(m) {
 // Escolha inicial de um mod: raros marcam tudo; unicos comecam sem mods (preco do item pelo nome)
 const defaultChoice = (m, plan) => ({ on: !!m.id && !plan.unique, ...defaultFilter(m) });
 
+// Quantos dos mods marcados o anuncio precisa ter (0 = todos). Raro com 4 mods ou mais: comeca pedindo
+// so uma parte, porque quase nenhum outro item tem os mesmos 6 mods.
+const defaultNeed = (n) => (n < 4 ? 0 : Math.ceil(n * 0.6));
+
 const RARITIES = ["any", "normal", "magic", "rare"];
 const minOf = (v) => Math.floor(v * 0.9);
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
@@ -192,6 +218,8 @@ function planDefaults(plan) {
     quality: { on: false, min: plan.quality || 0 },
     openPrefix: false,
     openSuffix: false,
+    noCorrupt: plan.corrupted === false, // item limpo: compara so com itens limpos
+    need: !plan.unique && r === "rare" ? defaultNeed((plan.mods || []).filter((m) => m.id).length) : 0,
     mods: (plan.mods || []).map((m) => defaultChoice(m, plan)),
   };
 }
@@ -213,6 +241,8 @@ function fullChoice(c, plan) {
   box(c.quality, out.quality);
   out.openPrefix = c.openPrefix === true && !!(plan.open && plan.open.prefix);
   out.openSuffix = c.openSuffix === true && !!(plan.open && plan.open.suffix);
+  if (typeof c.noCorrupt === "boolean") out.noCorrupt = c.noCorrupt;
+  if (Number.isInteger(c.need) && c.need >= 0 && c.need <= 30) out.need = c.need;
   if (Array.isArray(c.mods) && c.mods.length === out.mods.length) out.mods = c.mods.map((m) => ({ on: !!(m && m.on), min: num(m && m.min), max: num(m && m.max) }));
   return out;
 }
@@ -244,6 +274,10 @@ function buildQuery(plan, given) {
     if (choice.openSuffix) q.stats[0].filters.push({ id: "pseudo.pseudo_number_of_empty_suffix_mods", value: { min: 1 }, disabled: false });
   }
   const picked = choice.mods || plan.mods.map((m) => defaultChoice(m, plan));
+  // "Pelo menos N": todos os mods marcados num grupo so
+  const marked = (plan.mods || []).filter((m, i) => m.id && picked[i] && picked[i].on).length;
+  const some = choice.need > 0 && choice.need < marked ? { type: "count", value: { min: choice.need }, filters: [] } : null;
+  if (some) q.stats.push(some);
   (plan.mods || []).forEach((m, i) => {
     const c = picked[i];
     if (!m.id || !c || !c.on) return;
@@ -251,12 +285,14 @@ function buildQuery(plan, given) {
     if (Number.isFinite(c.min)) value.min = c.min;
     if (Number.isFinite(c.max)) value.max = c.max;
     // Mod repetido na lista do trade: vale qualquer um dos ids (grupo "count" com minimo 1)
-    if (Array.isArray(m.ids) && m.ids.length > 1) q.stats.push({ type: "count", value: { min: 1 }, filters: m.ids.map((id) => ({ id, value, disabled: false })) });
+    const ids = Array.isArray(m.ids) && m.ids.length > 1 ? m.ids : [m.id];
+    if (some) some.filters.push(...ids.map((id) => ({ id, value, disabled: false })));
+    else if (ids.length > 1) q.stats.push({ type: "count", value: { min: 1 }, filters: m.ids.map((id) => ({ id, value, disabled: false })) });
     else q.stats[0].filters.push({ id: m.id, value, disabled: false });
   });
   q.stats = (q.stats || []).filter((g) => g.filters.length);
   if (!q.stats.length) delete q.stats;
-  if (plan.corrupted === false) q.filters.misc_filters = { filters: { corrupted: { option: "false" } } };
+  if (choice.noCorrupt) q.filters.misc_filters = { filters: { corrupted: { option: "false" } } };
   return { query: q, sort: { price: "asc" } };
 }
 
@@ -623,4 +659,4 @@ function toDivine(price, values) {
 }
 
 module.exports = {
-  itemDefences, openAffixes, planDefaults, fullChoice, rollInfo, Trade, TRADE_CAT, isLocal, shape, numbers, indexStats, findStat, matchStats, defaultFilter, defaultChoice, buildQuery, slimListing, tokenExp, parseRules, tradeUrl, exchangeUrl, toDivine, indexStatic, slimOffers, typical, SITE, SHOW };
+  tradeCat, defaultNeed, itemDefences, openAffixes, planDefaults, fullChoice, rollInfo, Trade, TRADE_CAT, isLocal, shape, numbers, indexStats, findStat, matchStats, defaultFilter, defaultChoice, buildQuery, slimListing, tokenExp, parseRules, tradeUrl, exchangeUrl, toDivine, indexStatic, slimOffers, typical, SITE, SHOW };

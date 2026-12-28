@@ -202,8 +202,8 @@ test("mods: copia velha e renovada, salva no PC, e o portugues com erro e tentad
   const urls = [];
   const w = makeWiki(async (u) => {
     urls.push(u);
-    if (u.includes("/pt/") && !ptOk) return new Response("", { status: 500 });
-    return new Response(page({ normal: [mod("A", 1, u.includes("/pt/") ? "+5 de mana" : "+5 to Mana")] }));
+    if (u.includes("/br/") && !ptOk) return new Response("", { status: 500 });
+    return new Response(page({ normal: [mod("A", 1, u.includes("/br/") ? "+5 de mana" : "+5 to Mana")] }));
   }, dir);
   const [a, b] = await Promise.all([w.getMods("Wands"), w.getMods("Wands")]);
   assert.equal(a, b);

@@ -88,7 +88,7 @@ test("salva a pagina, usa a copia sem internet e recusa pagina desconhecida", as
   await w.init();
   const v = "Waystone_%28Tier_2%29";
   assert.equal((await w.getPage(v)).source, "site");
-  assert.deepEqual(asked, [`https://poe2db.tw/us/${v}`, `https://poe2db.tw/pt/${v}`]);
+  assert.deepEqual(asked, [`https://poe2db.tw/us/${v}`, `https://poe2db.tw/br/${v}`]);
   online = false;
   assert.equal((await w.getPage(v)).source, "cache");
   assert.equal((await w.getPage(v, true)).source, "old");
@@ -162,7 +162,7 @@ test("nivel: recusa pedido invalido, salva, usa a copia e aguenta o site fora do
     asked.push(url);
     if (!online) throw new Error("fora do ar");
     const isLevel = url.includes("/api/monsterLevelSkill");
-    if (isLevel && url.includes("/pt/") && !ptOk) return { ok: false, status: 500 };
+    if (isLevel && url.includes("/br/") && !ptOk) return { ok: false, status: 500 };
     const text = isLevel ? JSON.stringify({ code: 200, data: levelHtml("188,875", "1 to 2") }) : pageHtml(monsterHtml(11, 600));
     return { ok: true, status: 200, text: async () => text };
   };

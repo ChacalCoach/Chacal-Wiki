@@ -92,7 +92,7 @@ details{border:1px solid var(--ln);border-radius:4px;padding:6px 12px;margin:10p
 /* Engrenagem e configuracoes */
 .cfg{font:20px/1 "Segoe UI Symbol","Segoe UI",sans-serif;padding:4px 9px}
 #config{width:540px;max-width:calc(100vw - 24px)}.cfgbox{text-align:left;max-height:calc(100vh - 40px);overflow:auto}.cfgbox #ajuda{font:14px/1.45 "Segoe UI",sans-serif;text-transform:none;font-variant:normal;letter-spacing:0;color:var(--mut)}.cfgbox h2{text-align:center}.cfgbox h3{margin:14px 0 6px;font-size:18px;color:var(--gold)}
-.cfgbox .cfgrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0}.cfgrow label{color:var(--mut)}.cfgbox .cfgrow input,.cfgbox .cfgrow select{box-sizing:border-box;flex:none;width:220px;margin:0;font-size:17px}
+.cfgbox .cfgrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0}.cfgrow label{color:var(--mut)}.cfgbox .cfgrow input#autostart{width:18px;height:18px;padding:0;accent-color:#e9761c;cursor:pointer}.tneed{margin:4px 0 8px}.tneed select{margin:0 4px}.cfgbox .cfgrow input,.cfgbox .cfgrow select{box-sizing:border-box;flex:none;width:220px;margin:0;font-size:17px}
 /* Market */
 .mkbar{display:flex;align-items:center;gap:8px;padding:8px 14px}.mkbar button{padding:4px 10px;font-size:15px}#mkzoom{min-width:44px;text-align:center;color:var(--mut)}#mkmsg{color:#e89a8a}
 #mkview{flex:1;min-height:0;margin:0 14px 10px;border:1px solid var(--ln);background:#000;display:flex;align-items:center;justify-content:center}

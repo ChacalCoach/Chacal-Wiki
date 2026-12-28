@@ -20,8 +20,20 @@ function category(type) {
 }
 
 // Equipamentos que a aba ajusta por raridade e tipo (nomes de classe do filtro)
-const GEAR = ["Body Armours", "Helmets", "Gloves", "Boots", "Shields", "Bucklers", "Foci", "Quivers", "Amulets", "Rings", "Belts", "Jewels",
-  "One Hand Maces", "Two Hand Maces", "Quarterstaves", "Spears", "Sceptres", "Staves", "Wands", "Bows", "Crossbows", "Talismans"];
+const GEAR = ["Body Armours", "Helmets", "Gloves", "Boots", "Tower Shields", "Targes", "Crest Shields", "Bucklers", "Foci", "Quivers", "Amulets", "Rings", "Belts", "Jewels",
+  "One Hand Maces", "Two Hand Maces", "Quarterstaves", "Spears", "Sceptres", "Staves", "Wands", "Bows", "Crossbows", "Talismans",
+  "One Hand Swords", "Two Hand Swords", "Daggers", "Traps", "Flails", "One Hand Axes", "Two Hand Axes", "Claws"];
+// Tipos que so entram se o filtro base citar: o jogo pode recusar um filtro com um tipo que ele nao conhece
+const ONLY_IF_CITED = new Set(["Flails", "One Hand Axes", "Two Hand Axes", "Claws"]);
+// O tipo "Shields" virou tres: os ajustes antigos passam para os tipos novos
+const SHIELDS = ["Tower Shields", "Targes", "Crest Shields"];
+function newKeys(name) {
+  const m = /^@(gear|base):(\w+):Shields(?::(.+))?$/.exec(name);
+  if (!m) return [name];
+  if (m[1] === "gear") return SHIELDS.map((c) => `@gear:${m[2]}:${c}`);
+  const cls = SHIELDS.find((c) => String(m[3]).includes(c.replace(/s$/, "")));
+  return cls ? [`@base:${m[2]}:${cls}:${m[3]}`] : [];
+}
 const GEAR_RAR = [["rare", "Rare"], ["magic", "Magic"], ["normal", "Normal"]];
 const WAY_TIERS = 16;
 const RANK = { normal: 0, magic: 1, rare: 2, unique: 3 };
@@ -187,8 +199,10 @@ function addGroups(parsed, items, bases) {
     if (bt.every((c) => /^BaseType\s*==/.test(c))) for (const n of b.bases) (byBase.get(n) || byBase.set(n, []).get(n)).push(b);
     else loose.push(b);
   }
+  const cited = new Set(parsed.blocks.flatMap((b) => b.cond.filter((c) => /^Class\b/.test(c)).flatMap(quoted)));
   GEAR_RAR.forEach(([rk, rn], ri) =>
     GEAR.forEach((cls, ci) => {
+      if (ONLY_IF_CITED.has(cls) && !cited.has(cls)) return;
       const num = { ItemLevel: 82, AreaLevel: 80, Quality: 0, Sockets: 0, UnidentifiedItemTier: 2 };
       const look = lookOf(parsed.blocks, { cls, rarity: rk, num });
       const name = `@gear:${rk}:${cls}`;
@@ -293,7 +307,8 @@ function makeFilter(text, model, overrides, appName = "Chacal Wiki") {
 function cleanOverrides(raw, model) {
   const out = {};
   if (!raw || typeof raw !== "object") return out;
-  for (const [name, ov] of Object.entries(raw).slice(0, 2000)) {
+  const list = Object.entries(raw).slice(0, 2000).flatMap(([old, ov]) => newKeys(old).filter((n) => n === old || !(n in raw)).map((n) => [n, ov]));
+  for (const [name, ov] of list) {
     if (!NAME_OK.test(name) || !ov || typeof ov !== "object") continue;
     if (model && !model.items.has(name)) continue;
     const o = {};

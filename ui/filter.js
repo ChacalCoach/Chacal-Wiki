@@ -478,7 +478,10 @@ async function openFilter() {
     const follow = game && game !== F.game;
     if (game) F.game = game;
     const id = follow ? game : F.list.some((f) => f.id === F.base) ? F.base : F.list.some((f) => f.id === r.base) ? r.base : F.list[0].id;
-    if (!F.data || F.data.base.id !== id) {
+    if (F.data && F.data.base.id === id && r.changed) {
+      // O FilterBlade atualizou este filtro com o app aberto: le a versao nova e mantem os ajustes
+      await loadFilter(id);
+    } else if (!F.data || F.data.base.id !== id) {
       await loadFilter(id);
       const nm = (F.list.find((f) => f.id === id) || {}).name;
       if (follow && F.data && nm) {

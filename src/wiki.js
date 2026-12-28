@@ -11,6 +11,7 @@ const { MODS_VERSION, CATEGORIES, readMods, mergeMods } = require("./mods");
 
 const SITE = "https://poe2db.tw";
 const CDN = "https://cdn.poe2db.tw";
+const SITE_LANG = { us: "us", pt: "br" }; // o portugues do site mudou de /pt/ para /br/; as listas de busca continuam "_pt"
 const ICON_LIMIT = 4; // icones baixados ao mesmo tempo
 // poe2db (wiki) ou CDN da GGG (icones da Economia, vindos do poe.ninja)
 const ICON_URL = /^(?:https:\/\/cdn\.poe2db\.tw\/image\/[^?#]+\.(webp|png)|https:\/\/web\.poecdn\.com\/gen\/image\/[^?#\s]+\.png)$/i;
@@ -151,7 +152,7 @@ class Wiki {
 
   url(value, lang) {
     // O nome ja vem codificado pelo site; recodificar quebra os parenteses (Waystones)
-    return `${SITE}/${lang}/${value.replace(/[?#\\/\s]/g, encodeURIComponent)}`;
+    return `${SITE}/${SITE_LANG[lang]}/${value.replace(/[?#\\/\s]/g, encodeURIComponent)}`;
   }
 
   async getPage(value, force = false) {
@@ -171,6 +172,8 @@ class Wiki {
     } catch {}
     const fresh = saved && saved.parser === PARSER_VERSION && saved.savedAt >= this.index.updatedAt && saved.ptState !== "error";
     if (fresh && !force) return this.withIcon(saved, "cache");
+    // Copia mais velha que a lista: aparece na hora; "stale" pede para a tela buscar a nova por tras
+    if (saved && !force && saved.parser === PARSER_VERSION && !isEmpty(saved)) return { ...this.withIcon(saved, "cache"), stale: true };
     try {
       const us = parsePage(await this.request(this.url(value, "us")), value, this.known, type);
       let pt = null;
@@ -211,7 +214,7 @@ class Wiki {
   async requestLevel(lang, id, level) {
     let data;
     try {
-      data = JSON.parse(await this.request(`${SITE}/${lang}/api/monsterLevelSkill?monsterHash=${id}&arealv=${level}`));
+      data = JSON.parse(await this.request(`${SITE}/${SITE_LANG[lang]}/api/monsterLevelSkill?monsterHash=${id}&arealv=${level}`));
     } catch (e) {
       throw e instanceof SyntaxError ? new Error("O poe2db mandou uma resposta inesperada.") : e;
     }

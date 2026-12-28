@@ -65,7 +65,7 @@ function readCards(doc, value, known) {
       // A propria pagina so entra quando traz algo novo (custo, combinacao)
       if (v === value && !/PassiveSkills/.test(cls) && !/Rune/.test(section)) continue;
       const kind = /^Supported Gem/.test(section) ? "supports" : /^Supported By/.test(section) ? "supportedBy" : /^Skill Gem Quality|Habilidade Qualidade/.test(section) ? "quality" : "";
-      const href = (a.getAttribute("href") || "").replace(/^\/?(us|pt)\//, "");
+      const href = (a.getAttribute("href") || "").replace(/^\/?(us|pt|br)\//, "");
       const id = kind + "|" + href;
       if (seen.has(id) && seen.get(id) !== section) continue; // repetido em outra aba
       const u = a.querySelector(".uniqueName");
@@ -96,7 +96,7 @@ function pickMain(doc, value, type) {
     const a = card && card.querySelector("h5.card-header a");
     const href = a && a.getAttribute("href");
     if (!href) continue;
-    let h = href.replace(/^\/?(us|pt)\//, "");
+    let h = href.replace(/^\/?(us|pt|br)\//, "");
     try {
       h = decodeURIComponent(h);
     } catch {}

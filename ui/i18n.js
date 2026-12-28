@@ -107,6 +107,8 @@ const STATIC = [
   ["#modstecla", "aria-label", "Atalho dos Mods", "Mods shortcut"],
   ["#lbprecotecla", "text", "Price Check", "Price Check"],
   ["#precotecla", "aria-label", "Atalho do Price Check", "Price Check shortcut"],
+  ["#lbautostart", "text", "Abrir junto com o Windows", "Start with Windows"],
+  ["#lbautostart", "title", "O app abre escondido, só com o ícone perto do relógio", "The app starts hidden, with just the icon near the clock"],
   ["#lbcliga", "text", "Liga dos preços", "Price league"],
   ["#ajuda", "text", "Clique no campo e aperte a tecla nova. No jogo, os atalhos dos Mods e do Price Check copiam o item embaixo do mouse (Ctrl + tecla dos detalhes + C, uma vez por aperto). Eles só apertam essas teclas com o PoE2 na frente.", "Click a field and press the new key. In game, the Mods and Price Check shortcuts copy the item under the mouse (Ctrl + details key + C, once per press). They only press these keys when PoE2 is in front."],
   ["#cred", "text", "Dados e textos: PoE2DB (poe2db.tw), conteúdo da wiki em CC BY-NC-SA 3.0, salvo indicação do site. Preços: poe.ninja e trade oficial do PoE2. Tabela de bases: Exiled Exchange 2 (MIT). Ícones do rodapé: Font Awesome Free (CC BY 4.0). Path of Exile 2 e suas imagens são da Grinding Gear Games. Este app não é oficial nem tem ligação com a GGG.", "Data and texts: PoE2DB (poe2db.tw), wiki content under CC BY-NC-SA 3.0 unless the site says otherwise. Prices: poe.ninja and the official PoE2 trade site. Base table: Exiled Exchange 2 (MIT). Footer icons: Font Awesome Free (CC BY 4.0). Path of Exile 2 and its images belong to Grinding Gear Games. This app is not official and is not affiliated with GGG."],

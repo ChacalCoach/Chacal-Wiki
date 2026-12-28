@@ -25,6 +25,8 @@ const E = { type: "Currency", data: null, error: "", loading: false, ask: 0, q: 
 const plainText = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 let ptNames = null;
 let wikiKeys = null;
+// Lista de busca nova: os nomes sao montados de novo
+const clearNames = () => (ptNames = wikiKeys = null);
 // "Uncut Spirit Gem (Level 13)" -> "uncut spirit gem"; apostrofos e maiusculas iguais
 const wikiName = (s) => String(s || "").replace(/\s*\(Level \d+\)$/i, "").replace(/[‘’ʼ`]/g, "'").trim().toLowerCase();
 // Pagina da Wiki pelo nome em ingles (unicos e itens comuns separados; sem diferenca de maiusculas)
