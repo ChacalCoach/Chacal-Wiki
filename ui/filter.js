@@ -208,10 +208,15 @@ function drawFList() {
       return `<button class="fr${it.name === F.sel ? " sel" : ""}${e.show ? "" : " off"}" data-fn="${esc(it.name)}"><span class="fic">${ic}</span><span class="ft"><b>${esc(fShown(it))}</b><small>${esc(sub)}</small></span>${F.ov[it.name] ? '<span class="fdot" title=""></span>' : ""}${tag}</button>`;
     })
     .join("");
+  // Nada nesta categoria, mas existe em outra: oferece procurar em Todos (sem perder o que foi digitado)
+  const q0 = norm(F.q.trim());
+  const more = !list.length && q0 && F.cat !== "all" ? [...F.items.values()].filter((it) => it.a.includes(q0) || it.b.includes(q0)).length : 0;
+  const none = q0 || F.cat !== "mine" ? L("Nada encontrado nesta categoria.", "Nothing found in this category.") : L("Você ainda não ajustou nenhum item neste filtro.", "You have not changed any item in this filter yet.");
+  const empty = more ? `<div class="vazio"><p class="tp">${none}</p><button data-fc="all">${L(`Procurar em Todos (${more})`, `Search in All (${more})`)}</button></div>` : `<p class="tp vazio">${q0 && F.cat === "all" ? L("Nada encontrado.", "Nothing found.") : none}</p>`;
   const head = `${list.length.toLocaleString(LOCALE())} ${list.length === 1 ? L("item", "item") : L("itens", "items")}`;
   box.innerHTML =
     `<div class="fbusca"><input id="fq" type="search" placeholder="${L("Buscar item (português ou inglês)…", "Search item (English or Portuguese)…")}" aria-label="${L("Buscar item", "Search item")}" autocomplete="off" spellcheck="false" value="${esc(F.q)}"></div><div class="n">${head}</div>` +
-    (rows || `<p class="tp vazio">${F.cat === "mine" ? L("Você ainda não ajustou nenhum item neste filtro.", "You have not changed any item in this filter yet.") : L("Nada encontrado.", "Nothing found.")}</p>`) +
+    (rows || empty) +
     (list.length > FMAX ? `<div class="n">${L("Digite para filtrar a lista", "Type to narrow the list")}</div>` : "");
   for (const el of box.querySelectorAll(".ftier")) {
     const it = F.items.get(el.dataset.tn);
@@ -530,13 +535,15 @@ async function saveFilter() {
   drawFTop();
 }
 
-$("#ffil").addEventListener("click", (ev) => {
-  const b = ev.target.closest("[data-fc]");
-  if (!b) return;
-  F.cat = b.dataset.fc;
-  drawFBars();
-  drawFList();
-});
+// Categorias (e o botao "Procurar em Todos" da lista vazia)
+for (const id of ["#ffil", "#flist"])
+  $(id).addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-fc]");
+    if (!b) return;
+    F.cat = b.dataset.fc;
+    drawFBars();
+    drawFList();
+  });
 $("#flist").addEventListener("input", (ev) => {
   if (ev.target.id !== "fq") return;
   F.q = ev.target.value;

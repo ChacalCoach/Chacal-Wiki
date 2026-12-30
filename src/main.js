@@ -6,6 +6,8 @@ const { Wiki } = require("./wiki");
 const focus = require("./focus");
 const game = require("./game");
 const { CATEGORIES, categoryList } = require("./mods");
+const { RegexTab } = require("./regexTab");
+const commands = require("./commands");
 const { isItem, parseItem, findCategory, matchMods } = require("./item");
 const { Prices, pickLeague, ninjaUrl, ninjaPage, englishNames, ALL } = require("./price");
 const { say } = require("./i18n");
@@ -51,6 +53,7 @@ const SHORTCUT = /^(?:(?:(?:Control|Alt|Shift)\+)*F(?:[1-9]|1\d|2[0-4])|(?:Shift
 protocol.registerSchemesAsPrivileged([{ scheme: "icone", privileges: { secure: true } }]);
 
 let win, tray, wiki, prices, trade, settings, ready, updates, updater;
+let regexTab = null;
 let tradeCache = null; // plano de busca do ultimo item
 let bases = []; // base de armadura -> atributo
 let baseLv = {}; // base de equipamento -> [nivel exigido, defesa (ar/ev/es...)]
@@ -86,6 +89,8 @@ function loadSettings() {
     out[key] = next;
     used.add(next);
   }
+  out.regexLang = s.regexLang === "pt" || s.regexLang === "en" ? s.regexLang : ""; // vazio = o do jogo
+  out.commands = commands.toSave(commands.normalize(s.commands, (k) => SHORTCUT.test(k) && !used.has(k)));
   return out;
 }
 
@@ -197,6 +202,84 @@ function start() {
   for (const key of Object.keys(KEYS)) globalShortcut.register(settings[key], action(key));
   updateTray();
   watchCopies();
+  regexTab = new RegexTab({ getMods: (id) => wiki.getMods(id), entries: () => (wiki.index ? wiki.index.entries : []), bases, file: path.join(app.getPath("userData"), "regex.json") });
+  watchGame();
+}
+
+// ---------- Comandos do jogo (engrenagem) ----------
+// As teclas so existem com o PoE2 na frente: nos outros programas, F5 e companhia continuam normais.
+let commandKeys = []; // teclas ligadas agora
+const commandList = () => commands.normalize(settings.commands, (k) => SHORTCUT.test(k));
+function dropCommandKeys() {
+  for (const k of commandKeys) globalShortcut.unregister(k);
+  commandKeys = [];
+}
+function takeCommandKeys() {
+  dropCommandKeys();
+  for (const c of commandList()) {
+    if (!c.key || Object.keys(KEYS).some((k) => settings[k] === c.key)) continue;
+    try {
+      if (globalShortcut.register(c.key, () => runCommand(c.id))) commandKeys.push(c.key);
+    } catch {}
+  }
+}
+let gameFront = false;
+function watchGame() {
+  if (!game.available()) return;
+  setInterval(() => {
+    const now = settings.commands.some((c) => c.key) && game.isGameFront();
+    if (now === gameFront) return;
+    gameFront = now;
+    if (now) takeCommandKeys();
+    else if (!typing) dropCommandKeys();
+    else gameFront = true; // no meio de um comando: confere de novo na proxima volta
+  }, 250);
+}
+const clip = { readText: clipText, writeText: (t) => clipboard.writeText(t) };
+// Digita no jogo sem que o app confunda a propria copia com um Ctrl+C da pessoa
+async function typeInGame(fn) {
+  if (typing || reading) return false;
+  typing = true;
+  try {
+    return await fn();
+  } finally {
+    clipSeq = game.sequence();
+    typing = false;
+  }
+}
+async function runCommand(id) {
+  const c = commandList().find((x) => x.id === id);
+  if (!c || !game.isGameFront()) return;
+  try {
+    if (c.regex) {
+      const text = await regexTab.textOf(c.regex, regexLang().lang);
+      await typeInGame(() => game.searchItems(text, clip));
+      return;
+    }
+    const p = commands.plan(c.text);
+    if (p) await typeInGame(() => (p.how === "plain" ? game.chatCommand(p.text, clip) : game.chatLast(p.text, p.how, clip)));
+  } catch (e) {
+    logError("comando", e);
+  }
+}
+// O que a engrenagem mostra
+const commandsView = () => {
+  const saved = regexTab.list();
+  return commandList().map((c) => {
+    const r = c.regex && saved.find((s) => s.id === c.regex);
+    return { ...c, keyLabel: c.key ? shortcutLabel(c.key) : "", regexName: r ? r.name : "", lost: !!c.regex && !r };
+  });
+};
+
+// Idioma dos itens no jogo: o jogo anota no config dele. A busca precisa sair nesse idioma.
+function regexLang() {
+  let found = "";
+  try {
+    const m = /^language=(.*)$/m.exec(fs.readFileSync(path.join(poeDir(), "poe2_production_Config.ini"), "utf8"));
+    found = m ? m[1].trim() : "";
+  } catch {}
+  const auto = /^pt/i.test(found) ? "pt" : "en";
+  return { lang: settings.regexLang || auto, auto, chosen: settings.regexLang, known: !found || /^(pt|en)/i.test(found) };
 }
 
 // Ctrl+C no jogo com o mouse num item: o jogo copia o texto do item; o app abre ele na aba Filtro.
@@ -679,7 +762,8 @@ async function searchName() {
 }
 async function searchesDo(action, arg) {
   let list = searchList();
-  const cur = market ? market.webContents.getURL() : "";
+  // O site as vezes poe "?lang=pt_BR" no fim do endereco: a busca e a mesma
+  const cur = market ? market.webContents.getURL().split(/[?#]/)[0] : "";
   const current = TRADE_PAGE.test(cur) ? wwwUrl(cur) : "";
   if (action === "suggest") {
     if (!current) throw new Error("Faça uma busca no site antes de salvar.");
@@ -696,6 +780,16 @@ async function searchesDo(action, arg) {
       if (list.length >= SEARCHES_MAX) throw new Error("Limite de 100 buscas salvas: remova alguma antes.");
       list.unshift({ name, url: current, at: Date.now() });
     }
+    writeSearches(list);
+  } else if (action === "update") {
+    // A busca aberta entra no lugar da salva, com o mesmo nome
+    if (!current) throw new Error("Faça uma busca no site antes de salvar.");
+    const had = list.find((s) => s.url === arg);
+    if (!had) throw new Error("Essa busca salva não existe mais.");
+    const other = list.find((s) => s.url === current && s !== had);
+    if (other) throw new Error(`Essa busca já está salva com o nome "${other.name}".`);
+    had.url = current;
+    had.at = Date.now();
     writeSearches(list);
   } else if (action === "remove") {
     list = writeSearches(list.filter((s) => s.url !== arg));
@@ -944,6 +1038,8 @@ handle("shortcut", (next, which) => {
   if (typeof next !== "string" || !SHORTCUT.test(next)) throw new Error("Use uma tecla de F1 a F24, ou Ctrl/Alt com outra tecla.");
   const other = Object.keys(KEYS).find((k) => k !== key && settings[k] === next);
   if (other) throw new Error(`Esse atalho já é o ${KEY_NAMES[other]}.`);
+  const cmd = commandsView().find((c) => c.key === next);
+  if (cmd) throw new Error(`Essa tecla já é do comando "${cmd.regexName || cmd.name || cmd.text}".`);
   if (next === settings[key] && shortcutActive(key)) return info();
   const old = settings[key];
   let ok = false;
@@ -956,6 +1052,92 @@ handle("shortcut", (next, which) => {
   saveSettings();
   updateTray();
   return info();
+});
+// ---------- Aba Regex e comandos ----------
+handle("regexInfo", async (kind, type) => ({ ...(await regexTab.info(String(kind), String(type || ""))), lang: regexLang(), saved: regexTab.list() }));
+handle("regexBuild", (kind, type, spec) => regexTab.build(String(kind), String(type || ""), spec, regexLang().lang));
+// Waystones -> Mercado: cria a busca no trade e devolve o endereco dela
+handle("regexMarket", async (spec) => {
+  const { body, missing } = await regexTab.market(spec, await trade.statIndex("en"));
+  const { name: league } = await leagueNow();
+  const r = await trade.search(league, body, false);
+  return { url: tradeUrl(settings.lang, league, r.id), missing };
+});
+handle("regexLang", (lang) => {
+  settings.regexLang = lang === "pt" || lang === "en" ? lang : "";
+  saveSettings();
+  return regexLang();
+});
+handle("regexSaved", async (act, arg) => {
+  if (act === "save") return regexTab.save(arg || {}, regexLang().lang);
+  if (act === "remove") {
+    const id = String(arg);
+    settings.commands = settings.commands.filter((c) => c.regex !== id); // a tecla dela vai junto
+    saveSettings();
+    if (gameFront) takeCommandKeys();
+    return { list: regexTab.remove(id) };
+  }
+  if (act === "text") return regexTab.textOf(String(arg), regexLang().lang);
+  return { list: regexTab.list() };
+});
+// Cola a busca no campo que estiver na tela do jogo (bau, loja...). "nogame" = o jogo nao esta aberto
+handle("regexFind", async (text) => {
+  const t = String(text || "").slice(0, 1000);
+  if (!t) throw new Error("Marque alguma coisa primeiro.");
+  if (!game.available() || !game.gameOpen()) return "nogame";
+  const ok = await typeInGame(async () => {
+    if (!(await game.focusGame())) return false;
+    if (win.isVisible()) win.hide();
+    focus.forget();
+    return game.searchItems(t, clip);
+  });
+  return ok ? "ok" : "nogame";
+});
+handle("commands", (act, arg) => {
+  let list = commandList();
+  const a = arg || {};
+  const at = list.findIndex((c) => c.id === a.id);
+  if (act === "add") {
+    if (list.length >= commands.MAX) throw new Error("Limite de 40 comandos: remova algum antes.");
+    const id = "c" + Date.now().toString(36);
+    if (a.regex) {
+      if (!regexTab.list().some((s) => s.id === a.regex)) throw new Error("Essa regex salva não existe mais.");
+      if (!list.some((c) => c.regex === a.regex)) list.push({ id, regex: a.regex, key: "" });
+    } else {
+      const text = commands.cleanText(a.text);
+      if (!text) throw new Error("Escreva o comando.");
+      if (!commands.plan(text)) throw new Error("Use @last só no começo ou no fim do comando.");
+      list.push({ id, text, name: String(a.name || ""), key: "" });
+    }
+  } else if (act !== "list") {
+    if (at < 0) throw new Error("Comando não encontrado.");
+    // Os que ja vem prontos so perdem a tecla
+    if (act === "remove") list[at].builtin ? (list[at].key = "") : list.splice(at, 1);
+    if (act === "key") {
+      const key = a.key;
+      if (typeof key !== "string" || !SHORTCUT.test(key)) throw new Error("Use uma tecla de F1 a F24, ou Ctrl/Alt com outra tecla.");
+      const mine = Object.keys(KEYS).find((k) => settings[k] === key);
+      if (mine) throw new Error(`Esse atalho já é o ${KEY_NAMES[mine]}.`);
+      const other = commandsView().find((c, i) => i !== at && c.key === key);
+      if (other) throw new Error(`Essa tecla já é do comando "${other.regexName || other.name || other.text}".`);
+      // Confere se outro programa ja usa (liga e desliga na hora)
+      let free = commandKeys.includes(key);
+      if (!free) {
+        try {
+          free = globalShortcut.register(key, () => {});
+        } catch {}
+        if (free) globalShortcut.unregister(key);
+      }
+      if (!free) throw new Error("Esse atalho já está em uso por outro programa.");
+      list[at].key = key;
+    }
+  }
+  if (act !== "list") {
+    settings.commands = commands.toSave(list);
+    saveSettings();
+    if (gameFront) takeCommandKeys();
+  }
+  return { list: commandsView(), saved: regexTab.list().map((s) => ({ id: s.id, name: s.name })) };
 });
 // ---------- Aba Filtro ----------
 // Filtros do PoE2: os online (copia que o jogo guarda) e os .filter da pasta do jogo.
@@ -1086,11 +1268,11 @@ function filterLoad(id) {
   };
 }
 
-// Bases de cada tipo de equipamento (lista do poe2db, so PoE2): classe -> [nome em ingles]
+// Bases de cada tipo de equipamento e itens que o filtro cita so pela classe (lista do poe2db, so PoE2): classe -> [nome em ingles]
 function gearBases() {
   const out = new Map();
   for (const e of wiki.index ? wiki.index.entries : []) {
-    if (!lootfilter.GEAR.includes(e[3]) || !e[1]) continue;
+    if (!(lootfilter.GEAR.includes(e[3]) || lootfilter.BY_CLASS.includes(e[3])) || !e[1]) continue;
     if (!out.has(e[3])) out.set(e[3], []);
     if (!out.get(e[3]).includes(e[1])) out.get(e[3]).push(e[1]);
   }

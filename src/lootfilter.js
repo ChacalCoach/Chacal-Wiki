@@ -226,6 +226,24 @@ function addGroups(parsed, items, bases) {
   }
 }
 
+// Itens que o filtro pode citar so pela classe (Class == "Expedition Logbook"), sem o nome:
+// entram na lista com o nome vindo da lista do poe2db. O Logbook tem um item so, com o nome da classe.
+const LOGBOOK = "Expedition Logbook";
+const BY_CLASS = [LOGBOOK, "Pinnacle Keys"];
+function addByClass(parsed, items, bases) {
+  const num = { ItemLevel: 82, AreaLevel: 80, Quality: 0 };
+  for (const cls of BY_CLASS) {
+    for (const name of cls === LOGBOOK ? [LOGBOOK] : (bases && bases.get(cls)) || []) {
+      if (items.has(name) || !BASE_OK.test(name)) continue;
+      const it = { cls, rarity: "normal", base: name, num };
+      const i = parsed.blocks.findIndex((b) => useful(b) && !b.cont && b.cond.some((c) => /^Class\b/.test(c)) && b.cond.every((c) => condOk(c, it)));
+      if (i < 0) continue;
+      const b = parsed.blocks[i];
+      items.set(name, { name, type: b.type, cat: category(b.type), tier: b.tier, show: b.show, style: styleOf(b.act), narrow: false, rarity: "", block: i });
+    }
+  }
+}
+
 // Itens e tiers do filtro
 function buildModel(parsed, bases) {
   const items = new Map();
@@ -243,6 +261,9 @@ function buildModel(parsed, bases) {
       items.set(name, { name, type: b.type, cat: category(b.type), tier: b.tier, show: b.show, style: styleOf(b.act), narrow: narrow(b), rarity, block: i });
     }
   });
+  addByClass(parsed, items, bases);
+  // O Logbook fica sempre em Fragmentos, seja qual for a regra que o filtro usa
+  if (items.has(LOGBOOK)) items.get(LOGBOOK).cat = "fragments";
   addGroups(parsed, items, bases);
   return { items, tiers };
 }
@@ -332,4 +353,4 @@ function cleanOverrides(raw, model) {
   return out;
 }
 
-module.exports = { visible, GEAR, WAY_TIERS, lookOf, condOk, parseFilter, buildModel, styleOf, styleLines, makeFilter, resolve, cleanOverrides, category, COLORS, SHAPES };
+module.exports = { visible, GEAR, BY_CLASS, WAY_TIERS, lookOf, condOk, parseFilter, buildModel, styleOf, styleLines, makeFilter, resolve, cleanOverrides, category, COLORS, SHAPES };

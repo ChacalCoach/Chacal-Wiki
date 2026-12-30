@@ -20,3 +20,6 @@ A permissão completa está no arquivo LICENCA-MIT-EE2.txt desta pasta.
 
 Bibliotecas (licença MIT): Electron, koffi, node-html-parser e parse5. Biblioteca entities: licença BSD 2-Clause.
 As licenças do Electron e do Chromium estão nos arquivos LICENSE desta pasta.
+
+Aba Regex: lista de nomes de itens raros da Path of Exile Wiki (https://www.poewiki.net), em CC BY-NC-SA 3.0.
+Textos fixos dos itens em inglês e português: RePoE (fork, https://repoe-fork.github.io), dados do jogo da Grinding Gear Games.

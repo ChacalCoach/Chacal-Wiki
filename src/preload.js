@@ -26,6 +26,13 @@ contextBridge.exposeInMainWorld("wiki", {
   travel: (token, cont) => call("travel", token, cont),
   market: (action, arg) => call("market", action, arg),
   searches: (action, arg) => call("searches", action, arg),
+  regexInfo: (kind, type) => call("regexInfo", kind, type),
+  regexBuild: (kind, type, spec) => call("regexBuild", kind, type, spec),
+  regexMarket: (spec) => call("regexMarket", spec),
+  regexSaved: (action, arg) => call("regexSaved", action, arg),
+  regexLang: (lang) => call("regexLang", lang),
+  regexFind: (text) => call("regexFind", text),
+  commands: (action, arg) => call("commands", action, arg),
   onAccount: (fn) => {
     ipcRenderer.on("account", () => fn());
   },

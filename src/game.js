@@ -5,8 +5,10 @@ const fs = require("fs");
 const path = require("path");
 
 const TITLE = "Path of Exile 2"; // o PoE1 se chama so "Path of Exile"
-const VK = { ctrl: 0x11, alt: 0x12, c: 0x43, a: 0x41, v: 0x56, enter: 0x0d };
+const VK = { ctrl: 0x11, alt: 0x12, c: 0x43, a: 0x41, v: 0x56, f: 0x46, enter: 0x0d, home: 0x24, del: 0x2e };
+const EXTENDED = new Set([VK.home, VK.del]); // sem essa marca o Windows as trata como teclas do teclado numerico
 const KEY_UP = 0x0002;
+const KEY_EXTENDED = 0x0001;
 const WAIT_MS = 800;
 
 let api = null;
@@ -41,7 +43,7 @@ function keyInput(key, up) {
   b.writeUInt32LE(1, 0);
   b.writeUInt16LE(key, 8);
   b.writeUInt16LE(api.scan(key, 0) & 0xffff, 10);
-  b.writeUInt32LE(up ? KEY_UP : 0, 12);
+  b.writeUInt32LE((up ? KEY_UP : 0) | (EXTENDED.has(key) ? KEY_EXTENDED : 0), 12);
   return b;
 }
 const press = (keys, up) => keys.length === 0 || api.send(keys.length, Buffer.concat(keys.map((k) => keyInput(k, up))), 40) === keys.length;
@@ -102,21 +104,17 @@ const tap = async (...keys) => {
   await sleep(60);
 };
 
-// Comando no chat do jogo (ex.: /itemfilter): Enter, cola o texto, Enter. Uma vez por clique da pessoa.
-// O texto vai pela area de transferencia (como o Exiled Exchange faz); a anterior volta depois.
-async function chatCommand(command, { readText, writeText }) {
+// Com o jogo na frente: cola um texto e faz as teclas pedidas. A area de transferencia volta como estava.
+async function withPaste(text, { readText, writeText }, keys) {
   if (!(await focusGame())) return false;
   const before = await readText();
-  await writeText(command);
+  await writeText(text);
   try {
     await sleep(120);
+    if (!isGameFront()) return false;
     const held = [VK.ctrl, VK.alt, 0x10].filter((k) => api.held(k) & 0x8000);
     if (held.length) press(held, true);
-    await tap(VK.enter);
-    await sleep(80);
-    await tap(VK.ctrl, VK.a); // limpa texto que tenha ficado no chat
-    await tap(VK.ctrl, VK.v);
-    await tap(VK.enter);
+    await keys();
     await sleep(150);
   } finally {
     await writeText(before);
@@ -124,8 +122,44 @@ async function chatCommand(command, { readText, writeText }) {
   return true;
 }
 
+// Comando no chat do jogo (ex.: /itemfilter): Enter, cola o texto, Enter. Uma vez por clique da pessoa.
+// O texto vai pela area de transferencia (como o Exiled Exchange faz); a anterior volta depois.
+const chatCommand = (command, clip) =>
+  withPaste(command, clip, async () => {
+    await tap(VK.enter);
+    await sleep(80);
+    await tap(VK.ctrl, VK.a); // limpa texto que tenha ficado no chat
+    await tap(VK.ctrl, VK.v);
+    await tap(VK.enter);
+  });
+
+// Comando com o nome de quem mandou a ultima mensagem. Quem poe o nome e o proprio jogo (Ctrl + Enter abre
+// o chat com "@nome "); o app nao le as conversas. where: "end" = "/invite nome", "start" = "@nome obrigado".
+const chatLast = (text, where, clip) =>
+  withPaste(text, clip, async () => {
+    await tap(VK.ctrl, VK.enter);
+    await sleep(80);
+    if (where === "end") {
+      await tap(VK.home);
+      await tap(VK.home); // a primeira pode so sair da lista de mensagens
+      await tap(VK.del); // tira o "@"
+    }
+    await tap(VK.ctrl, VK.v);
+    await tap(VK.enter);
+  });
+
+// Busca do bau, da loja ou da mochila: Ctrl + F, cola, Enter
+const searchItems = (text, clip) =>
+  withPaste(text, clip, async () => {
+    await tap(VK.ctrl, VK.f);
+    await sleep(60);
+    await tap(VK.ctrl, VK.a);
+    await tap(VK.ctrl, VK.v);
+    await tap(VK.enter);
+  });
+
 module.exports = {
   focusGame,
   gameOpen: () => !!(api && api.find(null, TITLE)),
-  chatCommand,
+  chatCommand, chatLast, searchItems,
   sequence: () => (api ? api.sequence() : 0), available: () => !!api, isGameFront, detailsKey, copyItem, keyInput: (key, up) => (api ? keyInput(key, up) : null) };

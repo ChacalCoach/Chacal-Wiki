@@ -1,0 +1,73 @@
+/* Aba Regex e comandos da engrenagem */
+#tabregex{display:flex;flex-direction:column;flex:1;min-height:0}#tabregex[hidden]{display:none}
+.rsub{display:flex;gap:6px;padding:12px 14px 8px}.rsub .sp{flex:1}
+.rsub button{height:38px;padding:0 14px;font-size:15.5px;white-space:nowrap}
+.rsub button.on,.ctabs button.on{background:linear-gradient(#ff8433,#ee6510);color:#2c0c00;font-weight:700;border-color:#ff9a4a}
+.rsub .rsv{border-color:#a8541a;color:#ffc27a}
+.rbar{margin:0 14px 10px;padding:11px 12px;border:1.5px solid #e9761c;border-radius:10px;background:#0a0604;box-shadow:0 0 7px #ff6a1a70}
+.rl1{display:flex;gap:9px;align-items:center}
+.rtx{flex:1;min-width:0;min-height:42px;max-height:64px;overflow:auto;display:block;padding:10px 12px;border:1px solid #3a2a1f;border-radius:8px;background:#050302;color:#ffd9a8;font:14.5px/1.45 Consolas,monospace;overflow-wrap:anywhere;user-select:text}
+.rtx.vazio{color:#8e8278;font-family:Fontin,serif}
+.rl1 button{height:42px;padding:0 13px;font-size:15px;white-space:nowrap}
+.rl2{display:flex;align-items:center;gap:14px;margin-top:8px;font-size:13.5px;color:#a2958a}
+.rl2 b{color:#ffb05c;font-weight:400}.rl2 label{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.rl2 select{height:28px;border:1px solid #3a2a1f;border-radius:6px;background:#0d0907;color:#ffb05c;font:13.5px Fontin,serif}
+#rcustom{flex:1;min-width:90px;height:28px;padding:0 9px;border:1px solid #3a2a1f;border-radius:6px;background:#0d0907;color:#ece4da;font:13.5px Consolas,monospace}
+.rme{width:120px;height:6px;border-radius:4px;background:#241812;overflow:hidden;flex:none}.rme i{display:block;height:100%;width:0;background:#ff7a1a}
+.rme.cheio i{background:#e2382c}#rlen{white-space:nowrap}#rlen.cheio,#rlen.cheio b{color:#ff8a7a}
+#rmsg:empty{display:none}#rmsg{margin:7px 0 0;font-size:14px;color:#ffc27a}
+.rbody{flex:1;min-height:0;padding:0 14px 12px;display:flex;flex-direction:column}
+.rcols{flex:1;min-height:0;display:grid;grid-template-columns:318px 1fr;gap:12px}
+.rcols.so{grid-template-columns:1fr}
+.rp{border:1px solid #3a2718;border-radius:10px;background:#070403;overflow:auto;display:flex;flex-direction:column;min-height:0;padding-bottom:6px}
+.rp h3{margin:0;padding:10px 12px 7px;font:15px Cinzel,serif;color:#ff9a34;letter-spacing:.4px}
+.rn{display:flex;align-items:center;gap:8px;padding:4px 12px;font-size:15px;color:#d9cfc4}.rn>span{flex:1}
+.rn input,.rmin{width:58px;height:29px;text-align:center;border:1px solid #3a2a1f;border-radius:6px;background:#0d0907;color:#ffb05c;font:14.5px "Segoe UI",sans-serif;appearance:textfield}
+.rn input::-webkit-inner-spin-button,.rmin::-webkit-inner-spin-button{display:none}
+.rn em{font-style:normal;color:#7f746b;font-size:13px}
+.rck{display:flex;flex-wrap:wrap;gap:6px;padding:3px 12px 6px}.rck button{height:30px;padding:0 11px;font-size:14px}
+.rck button.on{border-color:#ff8a2a;background:#3b1806;color:#ffc27a}
+.rmh{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid #20140d;flex-wrap:wrap}
+.rmh input{flex:1 1 200px;min-width:0;height:34px;padding:0 12px 0 38px;border:1px solid #3a2a1f;border-radius:8px;background:#0b0705 url(tema/lupa-or.svg) 11px center/17px no-repeat;color:#ece4da;font:14.5px Fontin,serif}
+.rmh select{height:34px;max-width:240px;border:1px solid #3a2a1f;border-radius:8px;background:#0b0705;color:#ffb05c;font:14.5px Fontin,serif}
+.rmh .tp{font-size:13.5px}
+.rlist{flex:1;min-height:0;overflow:auto}.rlist h4{margin:0;padding:9px 13px 5px;font:14px Cinzel,serif;color:#c9813f}
+.rmain{overflow:hidden;padding:0}
+.rm{display:flex;align-items:center;gap:10px;min-height:44px;padding:3px 10px 3px 13px;border-bottom:1px solid #1b110b}
+.rm>div:first-child{flex:1;min-width:0}.rm b{display:block;font-weight:400;font-size:15.5px;color:#efe7dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rm small{display:block;font-size:12px;color:#8e8278;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rm.quer{background:linear-gradient(90deg,#12301a,#070403 70%)}.rm.nao{background:linear-gradient(90deg,#3a100c,#070403 70%)}
+.rmin{width:66px;flex:none}
+.yn{display:flex;border:1px solid #3a2a1f;border-radius:7px;overflow:hidden;flex:none}
+.yn button{border:0;border-radius:0;height:29px;padding:0 11px;font-size:13.5px;background:#0d0907;color:#9a8e84;box-shadow:none;white-space:nowrap}
+.yn button+button{border-left:1px solid #2a1d15}.yn button.sim{background:#2f8f4c;color:#fff}.yn button.nn{background:#b5362a;color:#fff}
+.vg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;flex:1;min-height:0}
+.rvazio{padding:22px;color:#a2958a;font-size:15.5px}
+.rm code{font:12.5px Consolas,monospace;color:#b98a5a;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rm .rac{display:flex;gap:6px;flex:none}.rm .rac button{height:31px;padding:0 11px;font-size:14px}
+#rsd .mksd div button{min-width:110px}
+/* Engrenagem */
+.pix .ctabs{display:flex;gap:6px;margin:2px 0 10px}.ctabs button{flex:1;height:38px;font-size:15.5px}
+.cfgbox #cfggeral,.cfgbox #cfgcmd{display:block;margin:0}.cfgbox #cfggeral[hidden],.cfgbox #cfgcmd[hidden]{display:none}
+.cfgbox #cmdlist{display:block;margin:4px 0 0}
+.cfgbox .cr{display:flex;align-items:center;gap:10px;margin:0;padding:6px 0;border-bottom:1px solid #20140d;text-align:left}
+.cfgbox .cr>span:first-child{flex:1;min-width:0}.cr b{display:block;font-weight:400;font-size:15.5px;color:#efe7dd}
+.cr small{display:block;font:12.5px Consolas,monospace;color:#b98a5a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cfgbox .cr input{width:124px;height:32px;padding:0 6px;text-align:center;border:1px solid #3a2a1f;border-radius:7px;background:#0d0907;color:#ffb05c;font:14.5px Fontin,serif;cursor:pointer;flex:none}
+.cr input:placeholder-shown{border-style:dashed}.cr input::placeholder{color:#7f746b}.cr input:focus{border-color:#ff8a2a;outline:none}
+.cfgbox .cx{width:30px;height:30px;padding:0;font-size:15px;flex:none}
+.cfgbox .cmdnew{display:flex;gap:8px;margin:9px 0 0}.cmdnew input,.cmdnew select{flex:1;min-width:0;height:36px;padding:0 10px;border:1px solid #3a2a1f;border-radius:7px;background:#0b0705;color:#ece4da;font:14.5px Fontin,serif}
+.cfgbox .cmdnew[hidden]{display:none}.cfgbox .cmdnew button{height:36px;font-size:14.5px;white-space:nowrap}
+#cmdmsg{min-height:18px;margin:6px 0 0;font-size:14px;color:#ffc27a}#cmdtip,#cmdhelp{font-size:14px;text-transform:none}
+@media (max-width:1280px){header button[data-tab]{padding:0 10px;gap:6px;font-size:15px}}
+@media (max-width:980px){header button[data-tab] svg{display:none}header button[data-tab]{padding:0 9px;font-size:14.5px}}
+@media (max-width:900px){.rcols{grid-template-columns:262px 1fr}.rmh .tp{display:none}.rm b{font-size:14.5px}.yn button{padding:0 8px}.rl1 button{padding:0 10px;font-size:14px}.rl2{gap:9px}.rme{width:60px}.rsub button{padding:0 11px;font-size:14.5px}.rn{font-size:14px;gap:6px}.rn input{width:48px}.vg{gap:8px}.rck{padding:3px 8px 6px}.rck button{padding:0 8px;font-size:13.5px}}
+.rp,.rlist,.rtx,.cfgbox{scrollbar-width:thin;scrollbar-color:#c95d0b #1a1716}
+#config{overflow:hidden}.cfgbox{max-height:calc(100vh - 48px)}
+.cfgbox #cmdhelp,.cfgbox #cmdtip{font:14px/1.45 "Segoe UI",sans-serif;font-variant:normal;letter-spacing:0;margin:8px 0}
+.cfgbox .cmdnew input{text-align:left}
+.rm b .tp{display:inline}
+.mkbar{flex-wrap:wrap}.mkbar button{white-space:nowrap}.mkbar .sp{min-width:0}#mksaved{max-width:240px}
+#mkupd{border-color:#a8541a;color:#ffc27a}#mkmsg:empty{display:none}#mkmsg:not(:empty){order:9;flex:1 1 100%}
+@media (max-width:1180px){#lbmkzoom{display:none}}
+@media (max-width:900px){.mkbar{gap:6px}.mkbar button{padding:3px 8px;font-size:14px}#mksaved{max-width:170px}.rl1 button{padding:0 8px}}

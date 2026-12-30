@@ -18,6 +18,7 @@ function setTab(next) {
   $("#tabeco").hidden = next !== "eco";
   $("#tabmarket").hidden = next !== "market";
   $("#tabfiltro").hidden = next !== "filtro";
+  $("#tabregex").hidden = next !== "regex";
   document.querySelectorAll("[data-tab]").forEach((b) => {
     b.classList.toggle("on", b.dataset.tab === next);
     b.setAttribute("aria-pressed", b.dataset.tab === next);
@@ -27,6 +28,10 @@ function setTab(next) {
   if (next === "mods") drawMods();
   if (next === "price") drawPrice();
   if (next === "eco") drawEco();
+  if (next === "regex") {
+    setSource("poe2db");
+    openRegex();
+  }
   if (next === "filtro") {
     setSource("filtro");
     openFilter();

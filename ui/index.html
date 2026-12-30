@@ -7,11 +7,12 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tema.css">
 <link rel="stylesheet" href="filtro.css">
+<link rel="stylesheet" href="regex.css">
 </head>
 <body>
 <!-- Icones do YouTube, da Twitch e da xicara: Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0) Copyright 2024 Fonticons, Inc. -->
 <main class="p"><div class="in">
-<header><h1 aria-label="Chacal Wiki"><img src="tema/raposa.png" alt=""><span class="marca"><b>CHACAL</b><small id="marcasub">GUIA &amp; FERRAMENTAS</small></span></h1><button class="on" data-tab="wiki" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 5.2C4.8 3.9 8.3 4 11.2 5.6V20c-2.9-1.5-6.4-1.6-9.2-.4zM12.8 5.6C15.7 4 19.2 3.9 22 5.2v14.4c-2.8-1.2-6.3-1.1-9.2.4z"/></svg><span>Wiki</span></button><button data-tab="mods" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20 15 9M14 4.5a4 4 0 0 0 5.5 5.5L17 7.5zM20 20 9 9M5.5 3.5 9 7l-2 2-3.5-3.5"/></svg><span>Mods</span></button><button data-tab="eco" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="13" width="3.4" height="8" rx=".6"/><rect x="8.2" y="9" width="3.4" height="12" rx=".6"/><rect x="13.4" y="5" width="3.4" height="16" rx=".6"/><rect x="18.6" y="2" width="3.4" height="19" rx=".6"/></svg><span>Economia</span></button><button data-tab="price" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17M7 21h10M4 6h16M12 3l-1 3h2z"/><path d="M4.5 6 2 13a2.8 2.8 0 0 0 5 0zM19.5 6 17 13a2.8 2.8 0 0 0 5 0z"/></svg><span>Price Check</span></button><button data-tab="market" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 3.5h3.2l2.6 11h11.6L22 6.5H6.6l-.7-3z"/><circle cx="9.5" cy="19" r="1.9"/><circle cx="17.5" cy="19" r="1.9"/></svg><span>Market</span></button><button data-tab="filtro" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 3.5h19l-7.3 8.6V19l-4.4 2.3v-9.2z"/></svg><span>Filtro</span></button><span class="sp"></span><button id="cfg" class="cfg" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.3 2h3.4l.5 2.7 1.9.8 2.3-1.6 2.4 2.4-1.6 2.3.8 1.9 2.7.5v3.4l-2.7.5-.8 1.9 1.6 2.3-2.4 2.4-2.3-1.6-1.9.8-.5 2.7h-3.4l-.5-2.7-1.9-.8-2.3 1.6-2.4-2.4 1.6-2.3-.8-1.9L2 13.7v-3.4l2.7-.5.8-1.9-1.6-2.3 2.4-2.4 2.3 1.6 1.9-.8zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg></button><button id="x" aria-label="Fechar" title="Fechar (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button><svg class="linha" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 C30 25 60 21 130 18 L560 15 C640 15 700 16 740 21 S800 32 830 40"/></svg></header>
+<header><h1 aria-label="Chacal Wiki"><img src="tema/raposa.png" alt=""><span class="marca"><b>CHACAL</b><small id="marcasub">GUIA &amp; FERRAMENTAS</small></span></h1><button class="on" data-tab="wiki" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 5.2C4.8 3.9 8.3 4 11.2 5.6V20c-2.9-1.5-6.4-1.6-9.2-.4zM12.8 5.6C15.7 4 19.2 3.9 22 5.2v14.4c-2.8-1.2-6.3-1.1-9.2.4z"/></svg><span>Wiki</span></button><button data-tab="mods" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20 15 9M14 4.5a4 4 0 0 0 5.5 5.5L17 7.5zM20 20 9 9M5.5 3.5 9 7l-2 2-3.5-3.5"/></svg><span>Mods</span></button><button data-tab="eco" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="13" width="3.4" height="8" rx=".6"/><rect x="8.2" y="9" width="3.4" height="12" rx=".6"/><rect x="13.4" y="5" width="3.4" height="16" rx=".6"/><rect x="18.6" y="2" width="3.4" height="19" rx=".6"/></svg><span>Economia</span></button><button data-tab="price" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17M7 21h10M4 6h16M12 3l-1 3h2z"/><path d="M4.5 6 2 13a2.8 2.8 0 0 0 5 0zM19.5 6 17 13a2.8 2.8 0 0 0 5 0z"/></svg><span>Price Check</span></button><button data-tab="market" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 3.5h3.2l2.6 11h11.6L22 6.5H6.6l-.7-3z"/><circle cx="9.5" cy="19" r="1.9"/><circle cx="17.5" cy="19" r="1.9"/></svg><span>Market</span></button><button data-tab="filtro" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 3.5h19l-7.3 8.6V19l-4.4 2.3v-9.2z"/></svg><span>Filtro</span></button><button data-tab="regex" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M16 3v10M11.7 5.5l8.6 5M20.3 5.5l-8.6 5"/><rect x="3" y="16" width="5" height="5" rx="1"/></svg><span>Regex</span></button><span class="sp"></span><button id="cfg" class="cfg" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.3 2h3.4l.5 2.7 1.9.8 2.3-1.6 2.4 2.4-1.6 2.3.8 1.9 2.7.5v3.4l-2.7.5-.8 1.9 1.6 2.3-2.4 2.4-2.3-1.6-1.9.8-.5 2.7h-3.4l-.5-2.7-1.9-.8-2.3 1.6-2.4-2.4 1.6-2.3-.8-1.9L2 13.7v-3.4l2.7-.5.8-1.9-1.6-2.3 2.4-2.4 2.3 1.6 1.9-.8zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg></button><button id="x" aria-label="Fechar" title="Fechar (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button><svg class="linha" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 C30 25 60 21 130 18 L560 15 C640 15 700 16 740 21 S800 32 830 40"/></svg></header>
 <div class="tab" id="tabwiki">
 <div class="busca"><button id="bk">← Voltar</button><input id="q" placeholder="Busque qualquer coisa: gema, único, moeda, monstro…" aria-label="Buscar na wiki" autocomplete="off" spellcheck="false"></div>
 <div class="fil" id="fil"></div>
@@ -30,7 +31,7 @@
 <div id="enotes" aria-live="polite"></div><div id="elist" class="elist"></div></section></div>
 </div>
 <div class="tab" id="tabmarket" hidden>
-<div class="mkbar"><button id="mkback" title="Voltar">←</button><button id="mkfwd" title="Avançar">→</button><button id="mkrel" title="Recarregar">↻</button><button id="mkhome">Busca nova</button><button id="mksave">☆ Salvar busca</button><select id="mksaved" aria-label="Buscas salvas"></select><button id="mkdel">Remover</button><span class="sp"></span><span id="mkmsg" class="sub" aria-live="polite"></span><span id="lbmkzoom" class="sub">Tamanho</span><button id="mkzm" aria-label="Diminuir">−</button><span id="mkzoom">80%</span><button id="mkzp" aria-label="Aumentar">+</button><button id="mkext" class="eninja">Abrir no navegador ↗</button></div>
+<div class="mkbar"><button id="mkback" title="Voltar">←</button><button id="mkfwd" title="Avançar">→</button><button id="mkrel" title="Recarregar">↻</button><button id="mkhome">Busca nova</button><button id="mksave">☆ Salvar busca</button><select id="mksaved" aria-label="Buscas salvas"></select><button id="mkupd" hidden></button><button id="mkdel">Remover</button><span class="sp"></span><span id="mkmsg" class="sub" aria-live="polite"></span><span id="lbmkzoom" class="sub">Tamanho</span><button id="mkzm" aria-label="Diminuir">−</button><span id="mkzoom">80%</span><button id="mkzp" aria-label="Aumentar">+</button><button id="mkext" class="eninja">Abrir no navegador ↗</button></div>
 <div id="mkview"><p class="sub" id="mkload">Carregando o site do trade…</p></div>
 </div>
 <div class="tab" id="tabfiltro" hidden>
@@ -40,6 +41,13 @@
 <div id="faviso" class="faviso" role="alert" hidden></div>
 <div class="fil" id="ffil"></div>
 <div class="cols"><div class="box" id="flist"></div><div class="box" id="fed" aria-live="polite"></div></div>
+</div>
+<div class="tab" id="tabregex" hidden>
+<div class="rsub" id="rsub"></div>
+<div class="rbar"><div class="rl1"><output id="rtx" class="rtx" aria-live="polite"></output><button id="rfind" class="fsave"></button><button id="rcopy"></button><button id="rmarket"></button><button id="rsave"></button><button id="rclear"></button></div>
+<div class="rl2"><span class="rme"><i id="rmeter"></i></span><span id="rlen"></span><label><span id="lbrlang"></span> <select id="rlang"></select></label><label class="rround" id="lbrround"><input type="checkbox" id="rround"><span id="rroundt"></span></label><input id="rcustom" maxlength="120" autocomplete="off" spellcheck="false"></div>
+<p id="rmsg" class="sub" aria-live="polite"></p></div>
+<div id="rbody" class="rbody"></div>
 </div>
 <div class="tab" id="tabprice" hidden>
 <div class="ptop"><div class="pname"><b id="pitem"></b><div class="tp" id="psub"></div></div><button id="pler" title="Lê o item que você copiou no jogo com Ctrl + Alt + C">Ler item copiado</button><label><span id="lbpliga">Liga</span> <select id="pliga"></select></label></div>
@@ -53,6 +61,7 @@
 <div class="fim"><button id="novaver" hidden></button><span id="lista"></span><button id="att" title="Baixa a lista nova e renova as páginas quando você abrir">Atualizar</button></div></footer>
 </div></main>
 <dialog id="mksd" aria-labelledby="mksdt"><form class="pix mksd" method="dialog"><h2 id="mksdt">Salvar busca</h2><label><span id="mksdlb">Nome da busca</span><input id="mksn" maxlength="60" autocomplete="off" spellcheck="false"></label><p id="mksderr" class="sub" aria-live="polite"></p><div><button id="mksok" value="ok">Salvar</button><button id="mksno" value="" formnovalidate>Cancelar</button></div></form></dialog>
+<dialog id="rsd" aria-labelledby="rsdt"><form class="pix mksd" method="dialog"><h2 id="rsdt"></h2><label><span id="rsdlb"></span><input id="rsn" maxlength="60" autocomplete="off" spellcheck="false"></label><p id="rsderr" class="sub" aria-live="polite"></p><div><button id="rsok" value="ok"></button><button id="rsnew" value="new"></button><button id="rsno" value="" formnovalidate></button></div></form></dialog>
 <dialog id="upd" aria-labelledby="updt"><div class="pix"><h2 id="updt"></h2><p id="updmsg"></p><progress id="updbar" max="100" value="0" hidden></progress><p id="updstat" class="sub" aria-live="polite"></p>
 <div class="dfim"><button id="updgo"></button><button id="updsite"></button><button data-close>Fechar</button></div></div></dialog>
 <dialog id="pix" aria-labelledby="pixt"><div class="pix"><svg viewBox="0 0 512 512" aria-hidden="true"><use href="#xicara"/></svg><h2 id="pixt">Doar o Café</h2><p id="pixmsg">Curtiu o app? Pague um café para o Chacal!</p>
@@ -61,6 +70,8 @@
 <p id="ppdica" class="sub"></p>
 <div class="dfim"><button data-close>Fechar</button></div></div></dialog>
 <dialog id="config" aria-labelledby="cft"><div class="pix cfgbox"><h2 id="cft">Configurações</h2>
+<div class="ctabs"><button id="cgeral" class="on" aria-pressed="true">Geral</button><button id="ccmd" aria-pressed="false">Comandos do jogo</button></div>
+<div id="cfggeral">
 <div class="cfgrow"><label for="idioma" id="lbidioma">Idioma do app</label><select id="idioma"><option value="pt">Português (Brasil)</option><option value="en">English (US)</option></select></div>
 <h3 id="lbatalhos">Atalhos</h3>
 <div class="cfgrow"><label for="atalho" id="lbatalho">Abrir e fechar o app (Wiki)</label><input id="atalho" data-which="shortcut" readonly aria-describedby="avatalho"></div>
@@ -74,6 +85,10 @@
 <p id="contatxt" class="tp"></p>
 <div class="cfgrow"><span id="contaest" aria-live="polite"></span><button id="contabt"></button></div>
 <p class="cred"><span id="cred"></span> <span id="versao"></span></p>
+</div>
+<div id="cfgcmd" hidden><p id="cmdhelp" class="tp"></p><div id="cmdlist"></div><p id="cmdmsg" aria-live="polite"></p>
+<form id="cmdnew" class="cmdnew"><input id="cmdtext" maxlength="200" autocomplete="off" spellcheck="false"><button id="cmdadd"></button></form>
+<div class="cmdnew" id="cmdregex"><select id="cmdsaved"></select><button id="cmdaddrx" type="button"></button></div><p id="cmdtip" class="tp"></p></div>
 <div><button data-link="poe2db" id="abrepoe2db">Abrir o poe2db</button><button data-close>Fechar</button></div></div></dialog>
 <script src="i18n.js"></script>
 <script src="labels.js"></script>
@@ -83,5 +98,7 @@
 <script src="economy.js"></script>
 <script src="market.js"></script>
 <script src="filter.js"></script>
+<script src="regex.js"></script>
+<script src="commands.js"></script>
 </body>
 </html>

@@ -477,6 +477,7 @@ class Trade {
           const j = await res.json();
           msg = j && j.error && j.error.message ? ` ${j.error.message}` : "";
         } catch {}
+        if (/too complex/i.test(msg)) throw new Error("O trade não aceita tantos mods numa busca. Tire alguns ou entre na sua conta pela engrenagem (aumenta o limite).");
         throw new Error(`O trade respondeu com erro ${res.status}.${msg}`);
       }
       try {
@@ -533,10 +534,10 @@ class Trade {
     }
   }
 
-  // Busca + os 10 mais baratos
-  async search(league, body) {
+  // Busca + os 10 mais baratos. list = false: so cria a busca (um pedido a menos), para abrir no site
+  async search(league, body, list = true) {
     const logged = !!(await this.cookie());
-    const key = (logged ? "L|" : "") + league + "|" + JSON.stringify(body);
+    const key = (logged ? "L|" : "") + (list ? "" : "id|") + league + "|" + JSON.stringify(body);
     const old = this.searches.get(key);
     if (old && this.now() - old.at < SEARCH_MS) return old.result;
     const s = await this.request("search", `${API}/search/poe2/${encodeURIComponent(league)}`, {
@@ -548,7 +549,7 @@ class Trade {
     if (!s || typeof s.id !== "string" || !Array.isArray(s.result)) throw new Error("O trade mudou o formato da busca.");
     let listings = [];
     const ids = s.result.slice(0, SHOW).filter((x) => /^[a-z0-9]+$/i.test(x));
-    if (ids.length) {
+    if (list && ids.length) {
       const f = await this.request("fetch", `${API}/fetch/${ids.join(",")}?query=${encodeURIComponent(s.id)}&realm=poe2`, { auth: logged });
       listings = (f && Array.isArray(f.result) ? f.result : []).filter(Boolean).map(slimListing);
     }

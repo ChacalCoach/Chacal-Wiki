@@ -14,7 +14,17 @@ const FIXED = {
   "Filtro não encontrado na pasta do jogo.": "Filter not found in the game folder.",
   "Esse filtro não tem itens que o app saiba ajustar.": "This filter has no items the app can adjust.",
   "Escolha um filtro base primeiro.": "Pick a base filter first.",
+  "Escolha um tipo de item.": "Pick an item type.",
+  "Marque alguma coisa primeiro.": "Pick something first.",
+  "Limite de 100 regex salvas: remova alguma antes.": "Limit of 100 saved regexes: remove one first.",
+  "Essa regex salva não existe mais.": "This saved regex no longer exists.",
+  "Escreva o comando.": "Type the command.",
+  "Comando não encontrado.": "Command not found.",
+  "Limite de 40 comandos: remova algum antes.": "Limit of 40 commands: remove one first.",
+  "Use @last só no começo ou no fim do comando.": "Use @last only at the start or at the end of the command.",
   "Escolha outro filtro.": "Pick another filter.",
+  "O trade não aceita tantos mods numa busca. Tire alguns ou entre na sua conta pela engrenagem (aumenta o limite).": "The trade does not accept this many mods in one search. Remove some or log in from the gear (raises the limit).",
+  "Essa busca salva não existe mais.": "This saved search no longer exists.",
   "Faça uma busca no site antes de salvar.": "Do a search on the site before saving.",
   "Dê um nome para a busca.": "Give the search a name.",
   "Limite de 100 buscas salvas: remova alguma antes.": "Limit of 100 saved searches: remove one first.",
@@ -72,6 +82,8 @@ const FIXED = {
 };
 const KEY_EN = { "da Wiki": "Wiki", "dos Mods": "Mods", "do Price Check": "Price Check" };
 const RULES = [
+  [/^Essa busca já está salva com o nome "(.*)"\.$/, (m) => `This search is already saved as "${m[1]}".`],
+  [/^Essa tecla já é do comando "(.*)"\.$/, (m) => `This key is already used by the command "${m[1]}".`],
   [/^Esse atalho já é o (da Wiki|dos Mods|do Price Check)\.$/, (m) => `This shortcut is already the ${KEY_EN[m[1]]} shortcut.`],
   [/^Muitas buscas seguidas no trade\. Espere (\d+) s e tente de novo\.$/, (m) => `Too many trade searches in a row. Wait ${m[1]} s and try again.`],
   [/^O trade pediu uma pausa de (\d+) s\.$/, (m) => `The trade site asked for a ${m[1]} s break.`],

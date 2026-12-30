@@ -439,13 +439,7 @@ async function openInMarket() {
   const url = P.data && P.data.status === "exchange" ? P.data.url : T.data && T.data.url;
   if (!url) return;
   // Nome sugerido se a busca for salva no Market
-  MS.hint = P.item ? [P.item.name, P.item.base !== P.item.name ? P.item.base : ""].filter(Boolean).join(" · ").slice(0, 60) : "";
-  setTab("market");
-  try {
-    drawMk(await window.wiki.market("go", url));
-  } catch (e) {
-    $("#mkmsg").textContent = e.message;
-  }
+  await openSearch(url, P.item ? [P.item.name, P.item.base !== P.item.name ? P.item.base : ""].filter(Boolean).join(" · ").slice(0, 60) : "");
 }
 
 async function loadTrade(choice) {

@@ -11,7 +11,7 @@ function drawMk(s) {
   $("#mkzoom").textContent = Math.round(s.zoom * 100) + "%";
   $("#mkback").disabled = !s.canBack;
   // A lista marca a busca salva que esta aberta
-  const cur = s.url ? s.url.replace(/^https:\/\/br\./, "https://www.") : "";
+  const cur = s.url ? s.url.replace(/^https:\/\/br\./, "https://www.").split(/[?#]/)[0] : "";
   if (cur !== MS.current) {
     MS.current = cur;
     drawSaved();
@@ -26,6 +26,15 @@ async function mk(action, arg) {
   } catch (e) {
     $("#mkmsg").textContent = e.message;
   }
+}
+// Busca que veio de outra aba: nao tem ligacao com a salva que estava aberta
+async function openSearch(url, hint) {
+  MS.hint = hint;
+  setTab("market");
+  $("#mkmsg").classList.remove("ok");
+  await mk("go", url);
+  MS.open = "";
+  drawSaved();
 }
 // Mostra o site so com a aba aberta e sem caixa (engrenagem, doacao) por cima
 function marketShow() {
@@ -45,17 +54,26 @@ document.addEventListener("close", () => setTimeout(marketShow, 0), true);
 $("#mkback").addEventListener("click", () => mk("back"));
 $("#mkfwd").addEventListener("click", () => mk("forward"));
 $("#mkrel").addEventListener("click", () => mk("reload"));
-$("#mkhome").addEventListener("click", () => mk("home"));
+$("#mkhome").addEventListener("click", () => {
+  MS.open = "";
+  mk("home");
+});
 $("#mkzm").addEventListener("click", () => mk("zoom", -1));
 $("#mkzp").addEventListener("click", () => mk("zoom", 1));
 $("#mkext").addEventListener("click", () => mk("open"));
 // ---------- Buscas salvas ----------
-const MS = { list: [], current: "", hint: "" }; // hint: nome do item que veio do Price Check
+// hint: nome sugerido ao salvar; open: a salva que a pessoa abriu (o endereco muda quando ela mexe nos filtros)
+const MS = { list: [], current: "", hint: "", open: "" };
 function drawSaved() {
   const sel = $("#mksaved");
   const pick = MS.list.find((s) => s.url === MS.current);
+  if (pick) MS.open = pick.url;
+  const open = MS.list.find((s) => s.url === MS.open);
+  const changed = !pick && open && /\/poe2\/[^/]+\/[^/]+/.test(MS.current);
   sel.innerHTML = `<option value="">${MS.list.length ? L(`Buscas salvas (${MS.list.length})`, `Saved searches (${MS.list.length})`) : L("Nenhuma busca salva", "No saved searches")}</option>` +
-    MS.list.map((s) => `<option value="${esc(s.url)}"${pick === s ? " selected" : ""}>${esc(s.name)}</option>`).join("");
+    MS.list.map((s) => `<option value="${esc(s.url)}"${(pick || (changed && open)) === s ? " selected" : ""}>${esc(s.name)}${changed && open === s ? L(" (alterada)", " (changed)") : ""}</option>`).join("");
+  $("#mkupd").hidden = !changed;
+  if (changed) $("#mkupd").title = L(`Guarda os filtros de agora em "${open.name}", no lugar dos antigos`, `Saves the current filters in "${open.name}", replacing the old ones`);
   $("#mksave").textContent = pick ? L("★ Salva", "★ Saved") : L("☆ Salvar busca", "☆ Save search");
   $("#mksave").title = pick ? L("Esta busca já está salva: clique para mudar o nome", "This search is saved: click to rename it") : L("Salva a busca aberta (com os mods e filtros) para usar depois", "Saves the open search (with its mods and filters) to use later");
 }
@@ -102,6 +120,10 @@ $("#mksn").addEventListener("input", () => ($("#mksderr").textContent = ""));
 $("#mksaved").addEventListener("change", () => {
   const url = $("#mksaved").value;
   if (url) mk("go", url);
+});
+$("#mkupd").addEventListener("click", async () => {
+  const s = MS.list.find((x) => x.url === MS.open);
+  if (s && (await savedDo("update", s.url))) okMsg(L(`"${s.name}" atualizada.`, `"${s.name}" updated.`));
 });
 $("#mkdel").addEventListener("click", async () => {
   const url = $("#mksaved").value;
