@@ -108,7 +108,9 @@ function matchStats(item, index, cat) {
   const local = isLocal(cat);
   const out = [];
   const rollsAt = (list, k) => (list && list[k]) || [];
+  // No trade, os mods da corrupcao ("+27 to Spirit" num elmo) ficam no tipo "enchant"
   const groups = [
+    ...(item.enchants || []).map((e) => ({ lines: e.lines, rolls: e.rolls, types: ["enchant", "implicit"], kind: e.corruption ? "corruption" : "enchant" })),
     ...(item.implicits || []).map((lines, k) => ({ lines, rolls: rollsAt(item.implicitRolls, k), types: ["implicit"], kind: "implicit" })),
     ...(item.mods || []).map((m) => ({ lines: m.lines, rolls: m.rolls || [], tier: m.gameTier || 0, types: EXPLICIT, kind: m.gen === 1 ? "prefix" : "suffix" })),
     ...(item.uniqueMods || []).map((lines, k) => ({ lines, rolls: rollsAt(item.uniqueRolls, k), types: EXPLICIT, kind: "unique" })),
@@ -189,7 +191,8 @@ function defaultFilter(m) {
 }
 
 // Escolha inicial de um mod: raros marcam tudo; unicos comecam sem mods (preco do item pelo nome)
-const defaultChoice = (m, plan) => ({ on: !!m.id && !plan.unique, ...defaultFilter(m) });
+// Encantamento de amuleto comeca desmarcado: da para trocar, e com ele quase nao sobra anuncio
+const defaultChoice = (m, plan) => ({ on: !!m.id && !plan.unique && m.kind !== "enchant", ...defaultFilter(m) });
 
 const RARITIES = ["any", "normal", "magic", "rare"];
 const minOf = (v) => Math.floor(v * 0.9);
@@ -319,9 +322,9 @@ function slimListing(r) {
     corrupted: it.corrupted === true,
     indexed: Date.parse(l.indexed) || 0,
     online: !!(l.account && l.account.online),
-    mods: [...mods(it.implicitMods), ...mods(it.explicitMods), ...mods(it.desecratedMods), ...mods(it.fracturedMods)].slice(0, 12),
+    mods: [...mods(it.enchantMods), ...mods(it.implicitMods), ...mods(it.explicitMods), ...mods(it.desecratedMods), ...mods(it.fracturedMods)].slice(0, 12),
     // tier de cada mod ("P1", "S3"), na mesma ordem dos mods; "" quando o trade nao diz
-    tiers: [...tiers(it.implicitMods), ...tiers(it.explicitMods), ...tiers(it.desecratedMods), ...tiers(it.fracturedMods)].slice(0, 12),
+    tiers: [...tiers(it.enchantMods), ...tiers(it.implicitMods), ...tiers(it.explicitMods), ...tiers(it.desecratedMods), ...tiers(it.fracturedMods)].slice(0, 12),
     rarity: ["normal", "magic", "rare", "unique"].includes(String(it.rarity || "").toLowerCase()) ? String(it.rarity).toLowerCase() : "",
     // defesas como o trade compara (20% de qualidade)
     def: Object.fromEntries([

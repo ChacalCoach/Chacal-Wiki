@@ -6,7 +6,7 @@ const { CATEGORIES, shapeLine, ranges } = require("./mods");
 const WORDS = {
   en: {
     cls: "Item Class: ", rarity: "Rarity: ", level: "Item Level: ", quality: "Quality: ", stack: "Stack Size: ", unidentified: /^Unidentified/, corrupted: /^(Twice )?Corrupted$/,
-    cannotUse: /^You cannot use this item/, prefix: "Prefix Modifier", suffix: "Suffix Modifier", implicit: "Implicit Modifier", unique: "Unique Modifier",
+    cannotUse: /^You cannot use this item/, prefix: "Prefix Modifier", suffix: "Suffix Modifier", implicit: "Implicit Modifier", unique: "Unique Modifier", enchant: "Enhancement", corruption: /Corruption (Enhancement|Implicit)/,
     defences: { str: "Armour: ", dex: "Evasion Rating: ", int: "Energy Shield: " },
     sockets: "Sockets: ", exceptional: /^Exceptional /,
     weapon: { phys: "Physical Damage: ", ele: "Elemental Damage: ", fire: "Fire Damage: ", cold: "Cold Damage: ", light: "Lightning Damage: ", aps: "Attacks per Second: " },
@@ -14,7 +14,7 @@ const WORDS = {
   },
   pt: {
     cls: "Classe do Item: ", rarity: "Raridade: ", level: "Nível do Item: ", quality: "Qualidade: ", stack: "Tamanho da Pilha: ", unidentified: /^Sem Identificação/, corrupted: /^Corrompido( Duas Vezes)?$/,
-    cannotUse: /^Você não pode usar este item/, prefix: "Modificador de Prefixo", suffix: "Modificador de Sufixo", implicit: "Modificador Implícito", unique: "Modificador Único",
+    cannotUse: /^Você não pode usar este item/, prefix: "Modificador de Prefixo", suffix: "Modificador de Sufixo", implicit: "Modificador Implícito", unique: "Modificador Único", enchant: "Melhoria", corruption: /Melhoria de Corrupção|Implícito Corrompido/,
     defences: { str: "Armadura: ", dex: "Evasão: ", int: "Escudo de Energia: " },
     sockets: "Encaixes: ", exceptional: / Excepcional$/,
     weapon: { phys: "Dano Físico: ", ele: "Dano Elemental: ", fire: "Dano de Fogo: ", cold: "Dano de Frio: ", light: "Dano Elétrico: ", aps: "Ataques por Segundo: " },
@@ -22,6 +22,8 @@ const WORDS = {
   },
 };
 const SPLIT = /^-{4,}$/;
+// Linha de encantamento sem cabecalho: "Allocates Cooked (enchant)"
+const ENCHANT_LINE = /\((enchant|encantamento|encantado|melhoria)\)$/i;
 
 // "1,234" ou "1.234" -> 1234 (numeros inteiros do item, como defesa e dano)
 const whole = (s) => parseInt(String(s || "").replace(/(\d)[.,](?=\d{3}\b)/g, "$1"), 10) || 0;
@@ -102,6 +104,7 @@ function parseItem(text) {
     uniqueMods: [], // linhas de cada mod de item unico (usadas na busca do trade)
     implicitRolls: [], // faixas de cada linha (mesma ordem de implicits)
     uniqueRolls: [], // faixas de cada linha (mesma ordem de uniqueMods)
+    enchants: [], // { lines, rolls, corruption }: mods que vieram da corrupcao e encantamentos (uncao do amuleto)
   };
   for (const section of sections.slice(1)) {
     let mod = null;
@@ -111,6 +114,12 @@ function parseItem(text) {
         mod = null;
         const head = line.slice(1).split("—")[0];
         const gen = head.includes(w.prefix) ? 1 : head.includes(w.suffix) ? 2 : 0;
+        const corruption = w.corruption.test(head);
+        if (!gen && (corruption || head.includes(w.enchant))) {
+          mod = { lines: [], rolls: [], corruption };
+          item.enchants.push(mod);
+          continue;
+        }
         if (!gen && head.includes(w.implicit)) {
           mod = { lines: [], rolls: [] };
           item.implicits.push(mod.lines);
@@ -131,7 +140,10 @@ function parseItem(text) {
         item.mods.push(mod);
         continue;
       }
-      if (!mod) continue;
+      if (!mod) {
+        if (ENCHANT_LINE.test(line)) item.enchants.push({ lines: [cleanLine(line)], rolls: [rollsOf(line)], corruption: false });
+        continue;
+      }
       if (note || line.startsWith("(")) {
         // "(5-8)% ..." e valor; "(texto explicando)" e explicacao
         if (note || /^\(\D/.test(line)) {

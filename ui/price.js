@@ -185,7 +185,7 @@ async function loadPrice(force) {
 
 // ---------- Trade oficial ----------
 
-const KIND = { implicit: ["implícito", "implicit"], prefix: ["prefixo", "prefix"], suffix: ["sufixo", "suffix"], unique: ["único", "unique"] };
+const KIND = { corruption: ["corrupção", "corruption"], enchant: ["encantamento", "enchant"], implicit: ["implícito", "implicit"], prefix: ["prefixo", "prefix"], suffix: ["sufixo", "suffix"], unique: ["único", "unique"] };
 const median = (a) => {
   const s = [...a].sort((x, y) => x - y);
   return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null;
