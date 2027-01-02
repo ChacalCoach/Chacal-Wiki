@@ -9,6 +9,8 @@ const FIXED = {
   "Nenhum item lido ainda.": "No item read yet.",
   "Não achei o nome em inglês deste item, e o trade busca pelo nome em inglês.": "Could not find this item's English name, and the trade site searches by English name.",
   "Não reconheci o tipo deste item para buscar no trade.": "Could not recognize this item type to search the trade site.",
+  "O trade mudou o formato da lista de itens.": "The trade site changed the item list format.",
+  "Não reconheci a base deste item único.": "Could not recognize the base of this unique item.",
   "Liga desconhecida.": "Unknown league.",
   "Categoria desconhecida.": "Unknown category.",
   "Filtro não encontrado na pasta do jogo.": "Filter not found in the game folder.",

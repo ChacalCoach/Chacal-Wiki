@@ -1,14 +1,14 @@
 {
   "name": "chacal-wiki",
   "productName": "Chacal Wiki",
-  "version": "0.9.28",
+  "version": "0.9.29",
   "description": "Wiki, mods, economia e price check de Path of Exile 2 em overlay",
   "author": "Chacal",
   "private": true,
   "main": "src/boot.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/parser.test.js test/mods.test.js test/price.test.js test/trade.test.js test/i18n.test.js test/trade2.test.js test/travel.test.js test/lootfilter.test.js test/exchange.test.js test/update.test.js test/v0921.test.js test/v0922.test.js test/v0925.test.js test/regex.test.js test/regex-a.test.js test/regex-b.test.js test/regex-c.test.js test/regex-d.test.js test/regex-e.test.js test/regex-f.test.js test/regex-g.test.js test/regex-h.test.js test/regex-i.test.js test/commands.test.js test/mapsearch.test.js test/enchant.test.js test/updater.test.js",
+    "test": "node --test test/parser.test.js test/mods.test.js test/price.test.js test/trade.test.js test/i18n.test.js test/trade2.test.js test/travel.test.js test/lootfilter.test.js test/exchange.test.js test/update.test.js test/v0921.test.js test/v0922.test.js test/v0925.test.js test/regex.test.js test/regex-a.test.js test/regex-b.test.js test/regex-c.test.js test/regex-d.test.js test/regex-e.test.js test/regex-f.test.js test/regex-g.test.js test/regex-h.test.js test/regex-i.test.js test/commands.test.js test/mapsearch.test.js test/enchant.test.js test/unid.test.js test/updater.test.js",
     "pack": "electron-builder --win dir --publish never"
   },
   "dependencies": {

@@ -24,6 +24,7 @@ Depois de abrir, clique em "Nova versão" no rodapé e em "Atualizar agora" para
 - **Mods:** prefixos e sufixos do item, com tiers e o que já está no item. Inclui Marcas de Sangue, profanados, essências, corrompidos, runas e encaixes. As listas se atualizam sozinhas pelo PoE2DB.
 - **Economia:** tabelas de preço do poe.ninja.
 - **Price Check:**
+  - Único não identificado: mostra o preço dele não identificado (se a base tiver mais de um único, você escolhe pela imagem).
   - Lê os mods que vieram da corrupção (Espírito num elmo, por exemplo) e já põe na busca.
   - moedas, fragmentos, runas, soul cores, essências, presságios e gemas brutas: preço do Faustus (troca de moedas do jogo), pelo poe.ninja;
   - equipamentos: busca no site oficial de trade (Instant Buyout), com os mods do item;
@@ -83,6 +84,7 @@ Instale o Node.js e rode estes comandos nesta pasta:
 - **Mods:** prefixes and suffixes of the item, with tiers and what the item already has. Includes Bloodmarks, desecrated, essences, corrupted, runes and sockets. The lists update by themselves from PoE2DB.
 - **Economy:** poe.ninja price tables.
 - **Price Check:**
+  - Unidentified uniques: shows the unidentified price (if the base has more than one unique, you pick it by its image).
   - Reads the mods added by corruption (Spirit on a helmet, for example) and puts them in the search.
   - currency, fragments, runes, soul cores, essences, omens and uncut gems: Faustus price (in-game currency exchange), from poe.ninja;
   - gear: official trade site search (Instant Buyout) with the item's mods;

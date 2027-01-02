@@ -248,9 +248,28 @@ function needHtml(marked, need) {
 const markedNow = () => document.querySelectorAll("[data-tm]:checked").length;
 const corruptHtml = (d) => `<label class="tck"><input type="checkbox" id="tcor"${d.choice && d.choice.noCorrupt ? " checked" : ""}> ${L("Tirar os corrompidos", "Leave out corrupted items")}</label>`;
 
+// Unico nao identificado: qual deles e (o jogo so mostra a base e a imagem)
+const unidName = (o) => (lang === "pt" && o.pt ? o.pt : o.name);
+function unidHtml(d) {
+  const u = d.plan.unid;
+  const ch = d.choice || {};
+  const en = (o) => (unidName(o) !== o.name ? `<small>${esc(o.name)}</small>` : "");
+  let who;
+  if (!u.options.length) who = notice(L("Não achei quais únicos existem nesta base. A busca mostra todos os únicos não identificados dela.", "Could not find which uniques exist on this base. The search shows every unidentified unique on it."));
+  else if (u.options.length === 1) who = `<p>${L("Só existe um único nesta base", "Only one unique exists on this base")}: <b>${esc(unidName(u.options[0]))}</b> ${en(u.options[0])}</p>`;
+  else {
+    who = `<p>${L("Qual destes é o seu? Compare com a imagem do item no jogo.", "Which one is yours? Compare it with the item image in game.")}</p><div class="tun">${u.options
+      .map((o) => `<button data-tu="${esc(o.name)}"${ch.name === o.name ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}><span class="tui">${o.icon ? `<img src="${esc(iconSrc(o.icon))}" alt="">` : ""}</span><span><b>${esc(unidName(o))}</b>${en(o)}${o.value ? `<small>${L("identificado", "identified")}: ${bestCoin(o.value, d.rates)}</small>` : ""}</span></button>`)
+      .join("")}</div>`;
+  }
+  return `<div class="tsec"><div class="tlb">${L("Único não identificado", "Unidentified unique")} <span>${esc(u.base)}</span></div>${who}</div>
+<div class="tsec"><label class="tck"><input type="checkbox" id="tunid"${ch.unid ? " checked" : ""}> ${L("Só anúncios não identificados", "Unidentified listings only")}</label>${corruptHtml(d)}</div>`;
+}
+
 function tradeFilters(d) {
   const p = d.plan;
   const ch = d.choice || {};
+  if (p.unid) return unidHtml(d);
   if (p.unique) {
     const top = `<div class="tsec"><p>${L("Busca pelo nome", "Search by name")}: <b>${esc(p.unique.name)}</b>${p.unique.base ? " · " + esc(p.unique.base) : ""}</p>${p.mods.length ? `<p class="sub">${L("Marque os mods que importam para comparar as rolagens.", "Tick the mods that matter to compare the rolls.")}</p>` : ""}${corruptHtml(d)}</div>`;
     return top + modsHtml(d, "");
@@ -311,7 +330,7 @@ function tradeHtml() {
   const ch = d.choice || {};
   const left = `<div class="pbox">${head}<div class="pin tpin">${tradeFilters(d)}
 ${T.error ? notice(esc(T.error)) : ""}</div>
-<div class="pact"><button data-ta="search"${T.loading ? " disabled" : ""}>${T.loading ? L("Buscando…", "Searching…") : L("Buscar de novo", "Search again")}</button>${d.plan.unique ? "" : `<button data-pa="mods">${L("Ver os mods deste item", "See this item's mods")}</button>`}${d.url && !T.loading ? `<button data-pa="market" title="${esc(L("Abre a aba Mercado com esta mesma busca, para ajustar os filtros no site do trade", "Opens the Market tab with this same search, to adjust the filters on the trade site"))}">${L("Abrir no Mercado", "Open in Market")}</button>` : ""}</div></div>`;
+<div class="pact">${d.pick && !T.loading ? "" : `<button data-ta="search"${T.loading ? " disabled" : ""}>${T.loading ? L("Buscando…", "Searching…") : L("Buscar de novo", "Search again")}</button>`}${d.plan.unique ? "" : `<button data-pa="mods">${L("Ver os mods deste item", "See this item's mods")}</button>`}${d.url && !T.loading ? `<button data-pa="market" title="${esc(L("Abre a aba Mercado com esta mesma busca, para ajustar os filtros no site do trade", "Opens the Market tab with this same search, to adjust the filters on the trade site"))}">${L("Abrir no Mercado", "Open in Market")}</button>` : ""}</div></div>`;
   return left + resultsHtml(d);
 }
 
@@ -334,9 +353,10 @@ function resultsHtml(d) {
   const ls = d.listings.every((l) => Number.isFinite(l.divine)) ? [...d.listings].sort((a, b) => a.divine - b.divine) : [...d.listings];
   const rar = (d.choice && d.choice.rarity) || "any";
   const title = d.plan.unique ? L("Anúncios mais baratos", "Cheapest listings") : L(...(CHEAPEST[rar] || CHEAPEST.any));
+  if (d.pick) return `<div class="pbox"><h3>${title}</h3><div class="pin"><p>${L("Escolha ao lado qual é o seu item para ver o preço dele não identificado.", "Pick your item on the left to see its unidentified price.")}</p></div></div>`;
   const head = `<h3>${title} <span>${d.total.toLocaleString(LOCALE())} ${L("no total", "in total")} · ${esc(ago(d.at))}</span></h3>`;
   if (!ls.length) {
-    return `<div class="pbox">${head}<div class="pin">${buy(d)}${notice(d.plan.unique ? L("Ninguém está vendendo este item agora.", "Nobody is selling this item right now.") : L("Nenhum anúncio com esses filtros. Peça menos mods, desmarque o que for menos importante ou baixe os mínimos e clique em Buscar de novo.", "No listings with these filters. Ask for fewer mods, untick the less important ones or lower the minimums and click Search again."))}</div></div>`;
+    return `<div class="pbox">${head}<div class="pin">${buy(d)}${notice(d.plan.unid && d.choice && d.choice.unid ? L("Ninguém está vendendo este item não identificado agora. Desmarque “Só anúncios não identificados” e busque de novo para ver os identificados.", "Nobody is selling this item unidentified right now. Untick “Unidentified listings only” and search again to see identified ones.") : d.plan.unique ? L("Ninguém está vendendo este item agora.", "Nobody is selling this item right now.") : L("Nenhum anúncio com esses filtros. Peça menos mods, desmarque o que for menos importante ou baixe os mínimos e clique em Buscar de novo.", "No listings with these filters. Ask for fewer mods, untick the less important ones or lower the minimums and click Search again."))}</div></div>`;
   }
   const vals = ls.map((l) => l.divine).filter(Number.isFinite);
   const low = vals.length ? Math.min(...vals) : null;
@@ -349,6 +369,7 @@ function resultsHtml(d) {
         l.ilvl ? L("nível ", "level ") + l.ilvl : "",
         rar === "any" && l.rarity ? rarityName(l.rarity) : "",
         ...Object.entries(l.def || {}).filter(([k]) => DEF_NAME[k]).map(([k, v]) => `${L(...DEF_NAME[k])} ${defValue(v)}`),
+        l.unidentified ? L("não identificado", "unidentified") : "",
         l.corrupted ? L("corrompido", "corrupted") : "",
       ].filter(Boolean);
       const open = listingOpen(l, /^jewel/.test(d.plan.category || ""));
@@ -425,6 +446,8 @@ function readChoice() {
     openSuffix: chk("#topens"),
     sameBase: chk("#tbase"),
     noCorrupt: chk("#tcor"),
+    name: (d.choice && d.choice.name) || "",
+    unid: chk("#tunid"),
     need: $("#tneed") ? +$("#tneed").value : (d.choice && d.choice.need) || 0,
   };
 }
@@ -439,7 +462,7 @@ async function openInMarket() {
   const url = P.data && P.data.status === "exchange" ? P.data.url : T.data && T.data.url;
   if (!url) return;
   // Nome sugerido se a busca for salva no Market
-  await openSearch(url, P.item ? [P.item.name, P.item.base !== P.item.name ? P.item.base : ""].filter(Boolean).join(" · ").slice(0, 60) : "");
+  await openSearch(url, P.item ? [(T.data && T.data.choice && T.data.choice.name) || P.item.name, P.item.base !== P.item.name ? P.item.base : ""].filter(Boolean).join(" · ").slice(0, 60) : "");
 }
 
 async function loadTrade(choice) {
@@ -548,6 +571,12 @@ document.addEventListener("click", (ev) => {
   if (r && !T.loading) {
     document.querySelectorAll("[data-tr]").forEach((b) => b.classList.toggle("on", b === r));
     T.choice = readChoice();
+    loadTrade(T.choice);
+    return;
+  }
+  const un = ev.target.closest("[data-tu]");
+  if (un && !T.loading) {
+    T.choice = { ...readChoice(), name: un.dataset.tu };
     loadTrade(T.choice);
     return;
   }

@@ -9,7 +9,7 @@ const { CATEGORIES, categoryList } = require("./mods");
 const { RegexTab } = require("./regexTab");
 const commands = require("./commands");
 const { isItem, parseItem, findCategory, matchMods } = require("./item");
-const { Prices, pickLeague, ninjaUrl, ninjaPage, englishNames, ALL } = require("./price");
+const { plan: priceOrder, Prices, pickLeague, ninjaUrl, ninjaPage, englishNames, ALL } = require("./price");
 const { say } = require("./i18n");
 const lootfilter = require("./lootfilter");
 const { Updates, RELEASES } = require("./update");
@@ -568,7 +568,8 @@ async function tradeExchange(it, league, names) {
 
 // Item magico ou normal: o nome tem prefixo e sufixo; a base e o maior nome de base contido nele
 function baseOf(item, entries) {
-  if (item.rarity === "rare" || item.rarity === "unique") return item.base;
+  // Nao identificado: so a base aparece, as vezes com "Superior" na frente
+  if (!item.unidentified && (item.rarity === "rare" || item.rarity === "unique")) return item.base;
   const name = ` ${item.name} `;
   let best = "";
   for (const e of entries) {
@@ -849,6 +850,28 @@ async function logout() {
   return accountInfo();
 }
 
+// Unico nao identificado: o jogo so mostra a base. Lista os unicos possiveis dela, com imagem e preco medio identificado
+async function unidPlan(it, entries, cat, category) {
+  const base = englishNames({ ...it, rarity: "rare", base: baseOf(it, entries) }, entries).base;
+  if (!base) throw new Error("Não reconheci a base deste item único.");
+  const names = (await trade.uniqueIndex()).get(base) || [];
+  let lines = [];
+  if (names.length > 1) {
+    try {
+      const group = cat && CATEGORIES.has(cat) ? CATEGORIES.get(cat).group : "";
+      lines = (await prices.category((await leagueNow()).name, priceOrder(it, group)[0])).lines;
+    } catch {} // sem o poe.ninja, mostra so os nomes
+  }
+  const options = names
+    .map((name) => {
+      const l = lines.filter((x) => x.name === name && x.base === base).sort((a, b) => a.corrupted - b.corrupted)[0];
+      const e = entries.find((x) => x[1] === name && x[3] === "Unique");
+      return { name, pt: (e && e[2]) || "", icon: l ? l.icon : "", value: l ? l.value : 0 };
+    })
+    .sort((a, b) => b.value - a.value);
+  return { unique: { name: "", base }, unid: { base, options }, mods: [], category };
+}
+
 async function tradePlan() {
   if (!lastItem) throw new Error("Nenhum item lido ainda.");
   if (tradeCache && tradeCache.item === lastItem) return tradeCache.plan;
@@ -857,7 +880,8 @@ async function tradePlan() {
   const cat = findCategory(it, entries, bases);
   const category = cat && CATEGORIES.has(cat) ? tradeCat(cat, CATEGORIES.get(cat).cls) : null;
   let plan;
-  if (it.rarity === "unique") {
+  if (it.rarity === "unique" && it.unidentified) plan = await unidPlan(it, entries, cat, category);
+  else if (it.rarity === "unique") {
     const n = englishNames(it, entries);
     if (!n.name) throw new Error("Não achei o nome em inglês deste item, e o trade busca pelo nome em inglês.");
     plan = { unique: { name: n.name, base: n.base || "" }, mods: matchStats(it, await trade.statIndex(it.lang), category), category };
@@ -886,7 +910,9 @@ async function tradeNow(choice) {
   const plan = await tradePlan();
   const { name: league } = await leagueNow();
   const chosen = fullChoice(choice, plan);
-  const r = await trade.search(league, buildQuery(plan, chosen));
+  // Varios unicos possiveis e nenhum escolhido: pergunta antes de buscar (o mais barato da base enganaria)
+  const pick = !!plan.unid && plan.unid.options.length > 1 && !chosen.name;
+  const r = pick ? { id: "", total: 0, listings: [], at: Date.now() } : await trade.search(league, buildQuery(plan, chosen));
   let values = null, rates = null;
   try {
     ({ rates, values } = await tradeRates(league, r.listings.some((l) => l.price && l.price.currency === "chaos")));
@@ -894,17 +920,18 @@ async function tradeNow(choice) {
   return {
     league,
     plan: {
-      category: plan.category, base: plan.base, unique: plan.unique || null, rarity: plan.rarity || "any",
+      category: plan.category, base: plan.base, unique: plan.unique || null, unid: plan.unid || null, rarity: plan.rarity || "any",
       defs: plan.defs || [], exceptional: !!plan.exceptional, ilvl: plan.ilvl || 0, quality: plan.quality || 0, open: plan.open || null,
       mods: plan.mods.map((m) => ({ ...m, def: defaultChoice(m, plan) })),
     },
     choice: chosen,
+    pick,
     total: r.total,
     listings: r.listings.map((l) => ({ ...l, divine: toDivine(l.price, values) })),
     coinNames: await coinNames(r.listings),
     logged: !!(await poeCookie()),
     rates,
-    url: tradeUrl(itemLang, league, r.id),
+    url: pick ? null : tradeUrl(itemLang, league, r.id),
     at: r.at,
   };
 }

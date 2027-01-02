@@ -217,6 +217,9 @@ function planDefaults(plan) {
     quality: { on: false, min: plan.quality || 0 },
     openPrefix: false,
     openSuffix: false,
+    // Unico nao identificado: qual unico e (o jogo so mostra a base) e se o anuncio tambem tem que estar nao identificado
+    name: plan.unid && plan.unid.options.length === 1 ? plan.unid.options[0].name : "",
+    unid: !!plan.unid,
     noCorrupt: false, // a pessoa marca se quiser tirar os corrompidos
     need: 0, // quantos dos mods marcados o anuncio precisa ter (0 = todos): com menos, o preco nao e o do item
     mods: (plan.mods || []).map((m) => defaultChoice(m, plan)),
@@ -240,6 +243,10 @@ function fullChoice(c, plan) {
   box(c.quality, out.quality);
   out.openPrefix = c.openPrefix === true && !!(plan.open && plan.open.prefix);
   out.openSuffix = c.openSuffix === true && !!(plan.open && plan.open.suffix);
+  if (plan.unid) {
+    if (plan.unid.options.some((o) => o.name === c.name)) out.name = c.name;
+    if (typeof c.unid === "boolean") out.unid = c.unid;
+  }
   if (typeof c.noCorrupt === "boolean") out.noCorrupt = c.noCorrupt;
   if (Number.isInteger(c.need) && c.need >= 0 && c.need <= 30) out.need = c.need;
   if (Array.isArray(c.mods) && c.mods.length === out.mods.length) out.mods = c.mods.map((m) => ({ on: !!(m && m.on), min: num(m && m.min), max: num(m && m.max) }));
@@ -256,7 +263,13 @@ function buildQuery(plan, given) {
     if (Number.isFinite(x.min)) v.min = x.min;
     return v;
   };
-  if (plan.unique) {
+  const misc = {};
+  if (plan.unid) {
+    if (choice.name) q.name = choice.name;
+    else q.filters.type_filters = { filters: { rarity: { option: "unique" } } };
+    q.type = plan.unid.base;
+    if (choice.unid) misc.identified = { option: "false" };
+  } else if (plan.unique) {
     q.name = plan.unique.name;
     if (plan.unique.base) q.type = plan.unique.base;
   } else {
@@ -291,7 +304,8 @@ function buildQuery(plan, given) {
   });
   q.stats = (q.stats || []).filter((g) => g.filters.length);
   if (!q.stats.length) delete q.stats;
-  if (choice.noCorrupt) q.filters.misc_filters = { filters: { corrupted: { option: "false" } } };
+  if (choice.noCorrupt) misc.corrupted = { option: "false" };
+  if (Object.keys(misc).length) q.filters.misc_filters = { filters: misc };
   return { query: q, sort: { price: "asc" } };
 }
 
@@ -308,6 +322,20 @@ function tokenExp(t) {
   }
 }
 
+// Lista de itens do trade -> [[base, [nomes dos unicos]]]
+function indexUniques(raw) {
+  if (!raw || !Array.isArray(raw.result)) throw new Error("O trade mudou o formato da lista de itens.");
+  const by = new Map();
+  for (const g of raw.result)
+    for (const e of g.entries || []) {
+      if (!e || !e.flags || !e.flags.unique || !e.name || !e.type || e.name === "INCOMPLETE") continue;
+      const names = by.get(e.type) || [];
+      if (!names.includes(e.name)) names.push(e.name);
+      by.set(e.type, names);
+    }
+  return [...by];
+}
+
 // Anuncio do trade -> so o que a tela mostra
 function slimListing(r) {
   const l = (r && r.listing) || {};
@@ -320,6 +348,7 @@ function slimListing(r) {
     name: [it.name, it.typeLine].filter(Boolean).join(" "),
     ilvl: +it.ilvl || 0,
     corrupted: it.corrupted === true,
+    unidentified: it.identified === false,
     indexed: Date.parse(l.indexed) || 0,
     online: !!(l.account && l.account.online),
     mods: [...mods(it.enchantMods), ...mods(it.implicitMods), ...mods(it.explicitMods), ...mods(it.desecratedMods), ...mods(it.fracturedMods)].slice(0, 12),
@@ -420,6 +449,7 @@ class Trade {
     this.stats = new Map();
     this.searches = new Map();
     this.statics = null;
+    this.uniques = null;
     this.rateCache = new Map();
   }
 
@@ -580,6 +610,24 @@ class Trade {
     }
   }
 
+  // Base em ingles -> nomes dos unicos que existem nela (lista oficial do trade, renovada 1 vez por dia)
+  async uniqueIndex() {
+    if (this.uniques && this.now() - this.uniques.savedAt < STATIC_MS) return this.uniques.map;
+    const file = path.join(this.dir, "unicos_trade.json");
+    const saved = this.uniques || (await this.readJson(file));
+    const ok = saved && Array.isArray(saved.list);
+    const build = (s) => ({ savedAt: s.savedAt, list: s.list, map: new Map(s.list) });
+    if (ok && this.now() - saved.savedAt < STATIC_MS) return (this.uniques = build(saved)).map;
+    try {
+      const list = indexUniques(await this.request("data", `${API}/data/items`));
+      await this.writeJson(file, { savedAt: this.now(), list });
+      return (this.uniques = build({ savedAt: this.now(), list })).map;
+    } catch (e) {
+      if (ok) return (this.uniques = build(saved)).map;
+      throw e;
+    }
+  }
+
   // Troca de moedas, so Instant Buyout: quem vende "want" e aceita "have". Mais baratos primeiro.
   async exchange(league, want, have) {
     const body = { query: { status: { option: "securable" }, have: [have], want: [want] }, sort: { have: "asc" }, engine: "new" };
@@ -659,4 +707,4 @@ function toDivine(price, values) {
 }
 
 module.exports = {
-  tradeCat, itemDefences, openAffixes, planDefaults, fullChoice, rollInfo, Trade, TRADE_CAT, isLocal, shape, numbers, indexStats, findStat, matchStats, defaultFilter, defaultChoice, buildQuery, slimListing, tokenExp, parseRules, tradeUrl, exchangeUrl, toDivine, indexStatic, slimOffers, typical, SITE, SHOW };
+  tradeCat, itemDefences, openAffixes, planDefaults, fullChoice, rollInfo, Trade, TRADE_CAT, isLocal, shape, numbers, indexStats, findStat, matchStats, defaultFilter, defaultChoice, buildQuery, slimListing, tokenExp, parseRules, tradeUrl, exchangeUrl, toDivine, indexStatic, indexUniques, slimOffers, typical, SITE, SHOW };
