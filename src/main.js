@@ -12,6 +12,7 @@ const { isItem, parseItem, findCategory, matchMods } = require("./item");
 const { plan: priceOrder, Prices, pickLeague, ninjaUrl, ninjaPage, englishNames, ALL } = require("./price");
 const { say } = require("./i18n");
 const lootfilter = require("./lootfilter");
+const { FilterStore, outName, FILE_OK } = require("./filterstore");
 const { Updates, RELEASES } = require("./update");
 const { Store, Updater, UpdateError } = require("./updater");
 const { Trade, matchStats, defaultChoice, tradeCat, buildQuery, tradeUrl, exchangeUrl, typical, toDivine, itemDefences, openAffixes, fullChoice } = require("./trade");
@@ -1170,8 +1171,6 @@ handle("commands", (act, arg) => {
 // Filtros do PoE2: os online (copia que o jogo guarda) e os .filter da pasta do jogo.
 // O app so le esses arquivos e grava um filtro novo "Chacal - <nome>.filter" na mesma pasta.
 const poeDir = () => path.join(app.getPath("documents"), "My Games", "Path of Exile 2");
-const OUT_PREFIX = "Chacal - ";
-const FILE_OK = /^[^\\/:*?"<>|\r\n]{1,120}$/;
 const filterStateFile = () => path.join(app.getPath("userData"), "filtro.json");
 let filterBase = null; // {id, name, text, model, mtime}
 // O arquivo do filtro aberto mudou no disco (o FilterBlade atualizou com o app aberto)?
@@ -1215,36 +1214,15 @@ function writeFilterState(st) {
   fs.renameSync(tmp, filterStateFile());
 }
 
-function filterList() {
-  const dir = poeDir();
-  const list = [];
-  try {
-    for (const f of fs.readdirSync(path.join(dir, "OnlineFilters"))) {
-      if (!FILE_OK.test(f)) continue;
-      try {
-        const head = fs.readFileSync(path.join(dir, "OnlineFilters", f), "utf8").slice(0, 2000);
-        if (!/#realm:poe2/i.test(head)) continue; // so PoE2
-        const m = /^#name:(.*)$/m.exec(head);
-        list.push({ id: "online:" + f, name: (m ? m[1].trim() : f).slice(0, 80), online: true });
-      } catch {}
-    }
-  } catch {}
-  try {
-    for (const f of fs.readdirSync(dir)) {
-      if (!/\.filter$/i.test(f) || f.startsWith(OUT_PREFIX) || !FILE_OK.test(f)) continue;
-      list.push({ id: "local:" + f, name: f.replace(/\.filter$/i, "").slice(0, 80), online: false });
-    }
-  } catch {}
-  return list;
-}
+// Lista, copia guardada e recuperacao: filterstore.js
+const filterStore = new FilterStore({ dir: poeDir, cache: path.join(app.getPath("userData"), "filtros"), gearBases: () => gearBases() });
+const filterList = () => filterStore.list(filterState().byBase);
 
 function filterPath(id) {
-  const m = /^(online|local):(.+)$/.exec(String(id));
-  if (!m || !FILE_OK.test(m[2]) || !filterList().some((f) => f.id === id)) throw new Error("Filtro não encontrado na pasta do jogo.");
-  return m[1] === "online" ? path.join(poeDir(), "OnlineFilters", m[2]) : path.join(poeDir(), m[2]);
+  const f = filterList().find((x) => x.id === id);
+  if (!f) throw new Error("Filtro não encontrado na pasta do jogo.");
+  return f.file;
 }
-
-const outName = (name) => OUT_PREFIX + (String(name).replace(/[^\w ()+-]/g, "").replace(/\s+/g, " ").trim().slice(0, 60) || "Filtro") + ".filter";
 
 function filterLoad(id) {
   const list = filterList();
@@ -1286,12 +1264,12 @@ function filterLoad(id) {
     stale = fs.existsSync(outFile) && fs.statSync(filterPath(id)).mtimeMs > fs.statSync(outFile).mtimeMs;
   } catch {}
   return {
-    base: { id, name: info.name, online: info.online },
+    base: { id, name: info.name, online: info.online, saved: !!info.saved },
     out: outName(info.name),
     stale,
     items,
     tiers: Object.fromEntries(model.tiers),
-    overrides: state.byBase[id] || {},
+    overrides: state.byBase[id] || filterStore.twin(info, state.byBase) || {},
   };
 }
 
@@ -1436,7 +1414,7 @@ handle("filterList", () => {
   const list = filterList();
   const st = filterState();
   // Quantos ajustes cada filtro tem (para "Copiar ajustes de…")
-  for (const f of list) f.count = Object.keys(st.byBase[f.id] || {}).length;
+  for (const f of list) (f.count = Object.keys(st.byBase[f.id] || {}).length), delete f.file;
   return { list, base: st.base, active: gameFilter(list), changed: filterChanged(), folder: fs.existsSync(poeDir()) };
 });
 // Ajustes salvos de outro filtro, para copiar para o filtro aberto

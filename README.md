@@ -53,6 +53,7 @@ Depois de abrir, clique em "Nova versão" no rodapé e em "Atualizar agora" para
     - bases de armadura separadas pela defesa (AR, EV, ES e as misturas), em ordem de nível.
   - "Levar ajustes para…" leva os seus ajustes para outro filtro (ou copia de outro filtro para este).
   - "Salvar no jogo" grava um filtro novo, `Chacal - <nome>.filter`. O filtro original não é alterado.
+  - O app guarda uma cópia dos filtros online: se o jogo esvaziar a pasta deles, o filtro continua na lista, com os seus ajustes.
 
 O app não lê a memória do jogo. Ele só faz três coisas no jogo:
 - copia o item embaixo do mouse (Ctrl + Alt + C) quando você aperta o atalho com o PoE2 na frente;
@@ -102,7 +103,7 @@ Instale o Node.js e rode estes comandos nesta pasta:
 - **Game commands (in the gear):** one key for `/hideout`, `/leave`, inviting whoever sent you the last message, any other chat command or a saved search. The keys only work with PoE2 in front.
 - **Start with Windows:** option in the gear (off by default); the app starts hidden, with just the icon near the clock.
 - **New version:** when a new version is out, "New version" shows in the footer. Click "Update now": the app downloads only what changed (about 2 MB), checks the signature and opens again. If the new version does not open, it goes back to the previous one by itself. A few times a year the new version needs the full download.
-- **Filter:** pick your filter and change how each item shows on the ground. "Move changes to…" takes your changes to another filter. "Save to game" writes a new `Chacal - <name>.filter`; the original filter is not changed.
+- **Filter:** pick your filter and change how each item shows on the ground. "Move changes to…" takes your changes to another filter. "Save to game" writes a new `Chacal - <name>.filter`; the original filter is not changed. The app keeps a copy of online filters: if the game empties their folder, the filter stays in the list, with your changes.
 
 The app does not read game memory. It does three things in the game:
 - it copies the item under the mouse (Ctrl + Alt + C) when you press a shortcut;

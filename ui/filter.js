@@ -171,13 +171,14 @@ async function fPush() {
 function drawFTop() {
   drawFPanel();
   $("#fbase").innerHTML = F.list.length
-    ? F.list.map((f) => `<option value="${esc(f.id)}"${f.id === F.base ? " selected" : ""}>${esc(f.name)} · ${f.online ? L("filtro online", "online filter") : L("arquivo local", "local file")}</option>`).join("")
+    ? F.list.map((f) => `<option value="${esc(f.id)}"${f.id === F.base ? " selected" : ""}>${esc(f.name)} · ${f.saved ? L("cópia guardada", "saved copy") : f.online ? L("filtro online", "online filter") : L("arquivo local", "local file")}</option>`).join("")
     : `<option>${L("Nenhum filtro na pasta do jogo", "No filter in the game folder")}</option>`;
   $("#fsave").disabled = !F.data;
   $("#fcopy").checked = F.copy;
   $("#fsave").classList.toggle("pend", F.dirty);
   $("#fmsg").textContent = (F.msg ? L(...F.msg) : "") ||
-    (F.data && F.data.stale && F.dirty ? L("O filtro base foi atualizado. Clique em Salvar no jogo para juntar a versão nova com os seus ajustes.", "The base filter was updated. Click Save to game to merge the new version with your changes.") : "") || (F.data ? L(`Gera: ${F.data.out} · o filtro base não é alterado`, `Writes: ${F.data.out} · the base filter is not changed`) : "");
+    (F.data && F.data.stale && F.dirty ? L("O filtro base foi atualizado. Clique em Salvar no jogo para juntar a versão nova com os seus ajustes.", "The base filter was updated. Click Save to game to merge the new version with your changes.") : "") ||
+    (F.data && F.data.base.saved ? L("O jogo está sem este filtro na pasta dele. Abri a cópia guardada, com os seus ajustes: pode usar e salvar normalmente.", "The game does not have this filter in its folder. I opened the saved copy, with your changes: use and save it as usual.") : "") || (F.data ? L(`Gera: ${F.data.out} · o filtro base não é alterado`, `Writes: ${F.data.out} · the base filter is not changed`) : "");
   // Filtro novo com o jogo aberto: o jogo so enxerga o arquivo depois de abrir a lista de filtros dele
   const av = $("#faviso");
   av.hidden = !F.aviso;
